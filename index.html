@@ -153,6 +153,8 @@ h3{font:400 22px/1.2 'Lilita One',sans-serif;margin:14px 0 4px}
     <li><kbd>B</kbd> shop and permits &nbsp; <kbd>J</kbd> journal &nbsp; <kbd>F</kbd> summon a boss &nbsp; <kbd>Esc</kbd> pause</li>
   </ul>
   <button id="play" disabled>Loading 3D…</button>
+  <div style="opacity:.45;font-size:12px;margin-top:6px">version 30</div>
+  <button id="unstuck" style="display:block;margin:10px auto 0;background:#2b3442;color:#fff;border:1px solid #556;border-radius:10px;padding:8px 14px;font-weight:700;cursor:pointer">Stuck? Click here</button>
   <p id="note">Best on a computer with a mouse. 3D nature, characters and animations by Quaternius (CC0).</p>
 </div></div>
 
@@ -718,7 +720,7 @@ function resetFishing(){if(g.fight){scene.remove(g.fight);g.fight=null}g.mode='i
 
 /* ================= input ================= */
 let everLocked=false;
-function lockFailed(){if(locked||panelOpen||cardOpen||chatOpen||BZ.on||cmodalOpen||PH.on)return;if(everLocked)showStart();else{fallback=true;hideStart();say('Right-drag or arrow keys to look around',4)}}
+function lockFailed(){if(locked||panelOpen||cardOpen||chatOpen||BZ.on||cmodalOpen||PH.on)return;if(everLocked){hideStart();say('Click the game to look around with the mouse',2.5)}else{fallback=true;hideStart();say('Right-drag or arrow keys to look around',4)}}
 function lock(){if(fallback){hideStart();return}try{const r=canvas.requestPointerLock();if(r&&r.catch)r.catch(lockFailed)}catch(e){lockFailed()}setTimeout(()=>{if(!locked)lockFailed()},700)}
 function hideStart(){$('#start').hidden=true}
 function showStart(){$('#stitle').textContent='Paused';$('#play').textContent='Keep fishing';$('#start').hidden=false}
@@ -825,7 +827,7 @@ function update(dt){t+=dt;const R=crewHas('mate')?Object.assign({},RODS[S.rod],{
  if(Math.abs(boat.v)>3&&Math.random()<dt*30){tmp.set(boat.x,0,boat.z).addScaledVector(f,Bo.L*.42).addScaledVector(tmp2.set(Math.cos(boat.yaw),0,-Math.sin(boat.yaw)),rnd(-1,1)*Bo.B*.5);splash(tmp,5,1+boat.v*.12)}
  if(padMesh&&lakeG.visible){const d=new THREE.Object3D();padData.forEach((pd,i)=>{d.position.set(pd.x,waveH(pd.x,pd.z)+.03,pd.z);d.rotation.set(-Math.PI/2,0,pd.rot);d.scale.setScalar(pd.sc);d.updateMatrix();padMesh.setMatrixAt(i,d.matrix)});padMesh.instanceMatrix.needsUpdate=true}
  if(g.shake>0)g.shake=Math.max(0,g.shake-dt);
- if(DRV.on)driveUpdate(dt,ui);else if(SW.on)swimUpdate(dt,ui);else if(third())thirdCam();else camera.position.set(camLocal.x+Math.sin(t*53)*.03*g.shake,camLocal.y+Math.sin(t*47)*.03*g.shake,camLocal.z);
+ if(DRV.on){try{driveUpdate(dt,ui)}catch(e){reportErr('walk/drive',e)}}else if(SW.on)swimUpdate(dt,ui);else if(third())thirdCam();else camera.position.set(camLocal.x+Math.sin(t*53)*.03*g.shake,camLocal.y+Math.sin(t*47)*.03*g.shake,camLocal.z);
  // sun shadow follows
  {const fx=DRV.on?DRV.x:boat.x,fz=DRV.on?DRV.z:boat.z,fy=DRV.on?DRV.y:0;sunLight.position.set(fx+sunDir.x*120,fy+sunDir.y*120,fz+sunDir.z*120);sunLight.target.position.set(fx,fy,fz)}
  if(!DRV.on&&nearDock()){if(!g.dockHint){g.dockHint=1;say('⚓ The dock! Step away from the wheel and press E to get off. At the wheel, E drives the boat',5)}}else g.dockHint=0;
@@ -1229,14 +1231,42 @@ function filterText(str){const parts=str.split(/(\s+)/);let bad=false;
 function openChat(){chatOpen=true;mouseDown=false;if(g.mode==='charge')g.mode='idle';for(const k in keys)keys[k]=false;const i=$('#cin');i.style.display='block';i.value='';if(document.pointerLockElement)document.exitPointerLock();$('#start').hidden=true;renderChat();setTimeout(()=>i.focus(),0)}
 function closeChat(){const i=$('#cin');i.style.display='none';i.blur();chatOpen=false;renderChat();lock()}
 $('#cin').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){const v=e.target.value.trim();if(v){const f=filterText(v);chat(S.look.name||'You',f.text,'#ffffff');npcReply(v,f.bad)}closeChat()}else if(e.key==='Escape'){closeChat()}});
-function npcReply(txt,bad){if(!npcs.length)return;const n=pick(npcs),l=txt.toLowerCase();let r=null;
- if(bad)r=pick(['Whoa, keep it friendly out here!','Language! The fish can hear you.','Let\'s keep the chat clean, friend.']);
- else if(/where|spot|bite|biting|luck|tip|fish|good/.test(l)){const hot=spots.filter(p=>p.hot),p=hot.length?pick(hot):null;r=p?`Try ${coordStr(p.x,p.z)}. That's where they're biting.`:'Not sure, friend. Keep trying!'}
- else if(/\b(hi|hello|hey|sup|yo|howdy)\b/.test(l))r=pick(['Hey there! Tight lines.','Howdy! Catching anything?','Yo! Welcome to the water.']);
- else if(/boss|kraken|megalodon|serpent|monster/.test(l))r=`Catch ${BOSS[bossKey()].need} fish here, then press F to call ${BOSS[bossKey()].name}. Bring a strong rod!`;
- else if(/permit|ocean|lava/.test(l))r='Permits are in the shop. Press B. The ocean needs a cabin boat, lava needs the barge.';
- else if(Math.random()<.4)r=pick(['Ha, nice.','Good luck out there!','Same here, friend.','The water looks great today.']);
- if(r)setTimeout(()=>chat(n.name,r,n.col),rnd(900,2200))}
+const LANDPALS=[{name:'Mayor Gill',col:'#ffd166'},{name:'Chef Rosa',col:'#ff9f6b'},{name:'Old Pete',col:'#9fd3ff'},{name:'Skye',col:'#b9f18c'}];
+let AIs=null,aiBusy=false,aiOff=false,aiTried=0;function aiInit(){if(AIs||aiTried>4)return;aiTried++;try{window.claude&&window.claude.use&&window.claude.use('sample').then(x=>{if(x)AIs=x}).catch(()=>{})}catch(e){}}setTimeout(aiInit,1500);setTimeout(aiInit,6000);
+function npcWho(){const pool=npcs.length&&!DRV.on?npcs:LANDPALS;return pick(pool)}
+function npcCtx(){const hot=spots.filter(p=>p.hot);const where=DRV.on?(DRV.z>380?'in the city':'walking on land near the lake'):AREAS[S.area].name;
+ return `Player is ${where}. Area: ${AREAS[S.area].name}. Level ${lvl()}. Coins ${Math.round(S.coins)}. Fish in cooler: ${S.cooler.length}. `+(hot.length&&!DRV.on?`A hot fishing spot is at ${coordStr(hot[0].x,hot[0].z)}. `:'')+`Season: ${typeof season==='function'?season():'?'}. Weather: ${S.wx||'clear'}.`}
+const NPC_RULES=`You are a friendly NPC fisher in "Cast & Conquer", a family-friendly 3D fishing game. Many players are kids. Reply to the player's chat message in character in 1 or 2 short, casual sentences (max 30 words). Be kind, fun and helpful. Never use bad words, never talk about anything scary, romantic or grown-up, never ask for or share personal info (real names, age, address, school, photos, accounts). If the player asks for something unsafe or not for kids, kindly change the subject back to fishing. You are a game character, not a real person.
+Game help you can give: Hold click to cast, click when the bobber dips, hold click to reel and let go when the tension bar is red. E at the wheel drives the boat (W/S throttle, A/D steer). B opens the shop (rods, bait, boats, permits, cars, submarine). J journal, F summons a boss after catching enough fish, G traps, V dive and spearfish in the ocean, U submarine in the ocean, L boat race, P camera view. Walk or drive up the road from the dock to the city: buy the Fish Shack restaurant, the Bait & Fish Mart, the tackle shop, a house and the Grand Hotel; cook fish with skill games; buy cars, seasonings, clothes; bank, museum. Fish go in your cooler, then to your restaurant fridge. Areas: Sunset Lake, Open Ocean (permit + cabin boat), Lava Lake (permit + barge), Tropic Islands by seaplane.`;
+function npcSay(n,r,delay){setTimeout(()=>chat(n.name,r,n.col),delay)}
+function npcRule(txt){const l=txt.toLowerCase();
+ if(/where|spot|bite|biting|luck|fish here|catch/.test(l)&&!DRV.on){const hot=spots.filter(p=>p.hot),p=hot.length?pick(hot):null;return p?`Try ${coordStr(p.x,p.z)}. That's where they're biting!`:'Spots move around. Watch the chat, someone always finds them!'}
+ if(/\b(hi|hello|hey|sup|yo|howdy|hiya)\b/.test(l))return pick(['Hey there! Tight lines.','Howdy! Catching anything?','Yo! Welcome to the water.','Hi friend! Nice day for fishing.']);
+ if(/how are you|how r u|hru|wyd|what are you doing/.test(l))return pick(['Doing great! Just waiting for a big bite.','Pretty good! Caught a bass earlier.','Chilling on the water. You?']);
+ if(/boss|kraken|megalodon|serpent|monster|squid|shark/.test(l))return `Catch ${BOSS[bossKey()].need} fish here, then press F to call ${BOSS[bossKey()].name}. Bring a strong rod!`;
+ if(/permit|ocean|lava|island|seaplane/.test(l))return 'Permits are in the shop. Press B! Ocean needs a cabin boat, lava needs the barge, islands need the seaplane at the harbor.';
+ if(/money|coin|rich|cash|earn/.test(l))return pick(['Sell big fish, or cook them at your restaurant. Restaurants make the most coins!','Catch rare fish and do the daily challenge. Trust me.','Hire staff at your shops so they earn money while you fish.']);
+ if(/restaurant|shack|cook|burger|sushi/.test(l))return 'Bring fish in your cooler to your Fish Shack in the city, put them in the fridge, then cook. Don\'t burn them!';
+ if(/car|drive|truck|bike|moto/.test(l))return 'Cars are in the shop (B). Walk to the dock road and press E by your car to drive to the city.';
+ if(/city|town|mart|store|shop/.test(l))return 'Follow the road from the dock, past the signs. The city has the restaurant, mart, bank, museum and more.';
+ if(/boat|wheel|move|stuck|drive the boat/.test(l))return 'Walk to the wheel, press E, then hold W to go. A and D steer!';
+ if(/rod|bait|reel|line/.test(l))return 'Better rods pull harder and better bait gets more bites. Check the shop with B.';
+ if(/joke|funny|lol|haha/.test(l))return pick(['Why are fish so smart? They live in schools!','What do you call a fish with no eyes? A fsh!','I tried to catch fog once. Mist.','Fish don\'t play basketball. Afraid of the net!']);
+ if(/thank|thx|ty\b/.test(l))return pick(['No problem!','Anytime, friend!','Good luck out there!']);
+ if(/who are you|your name|ur name/.test(l))return 'Just a fisher who loves this lake!';
+ if(/\?$/.test(l))return pick(['Hmm, good question! Ask me about spots, bosses, money or the city.','Not sure! Try the journal with J.','Beats me, friend. Maybe check the shop?']);
+ return pick(['Ha, nice.','Good luck out there!','Same here, friend.','The water looks great today.','Cool! Catch anything big?','Haha, true.'])}
+const npcHist=[];
+function npcReply(txt,bad){aiInit();const n=npcWho();if(!n)return;
+ if(bad){npcSay(n,pick(['Whoa, keep it friendly out here!','Language! The fish can hear you.','Let\'s keep the chat clean, friend.']),rnd(700,1500));return}
+ npcHist.push({role:'user',content:txt.slice(0,200)});while(npcHist.length>8)npcHist.shift();
+ if(AIs&&!aiOff&&!aiBusy){aiBusy=true;const typing={name:n.name,text:'is typing…',col:n.col,t:performance.now()};chatLog.push(typing);renderChat();
+  const msgs=npcHist.map((m,k)=>k===npcHist.length-1?{role:'user',content:`${NPC_RULES}\n\nYou are "${n.name}". ${npcCtx()}\nRecent chat (player and fishers):\n${npcHist.slice(0,-1).map(h=>(h.role==='user'?'Player: ':'Fisher: ')+h.content).join('\n')}\n\nPlayer says: "${m.content}"\nReply only with your chat message.`}:null).filter(Boolean);
+  AIs(msgs,{modelTier:'quick',cache:false}).then(res=>{let r=String(res.text||'').trim().replace(/^["']|["']$/g,'').replace(/\s+/g,' ').slice(0,180);const f=filterText(r);if(!r||f.bad)r=npcRule(txt);finish(r)})
+  .catch(e=>{if(e&&(e.code==='not_granted'))aiOff=true;finish(npcRule(txt))});
+  function finish(r){aiBusy=false;const k=chatLog.indexOf(typing);if(k>=0)chatLog.splice(k,1);npcHist.push({role:'assistant',content:r});chat(n.name,r,n.col)}
+  return}
+ const r=npcRule(txt);npcHist.push({role:'assistant',content:r});npcSay(n,r,rnd(800,1800))}
 
 /* ================= HUD ================= */
 const sonar=$('#sonar'),sx=sonar.getContext('2d');let lastHint='',lastPrompt='';
@@ -2141,7 +2171,7 @@ function walkUpdate(dt,ui){const fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos
  if(l>0){const nx=DRV.x+mx/l*sp*dt,nz=DRV.z+mz/l*sp*dt;if(canWalk(nx,nz)){DRV.x=nx;DRV.z=nz;moving=true}else if(canWalk(nx,DRV.z)){DRV.x=nx;moving=true}else if(canWalk(DRV.x,nz)){DRV.z=nz;moving=true}
   const a=Math.atan2(mx,mz);let d=a-(DRV.wyaw||0);d=Math.atan2(Math.sin(d),Math.cos(d));DRV.wyaw=(DRV.wyaw||0)+d*Math.min(1,dt*12)}
  const gy=walkY(DRV.x,DRV.z);DRV.y=DRV.snap?gy:lerp(DRV.y,gy,1-Math.exp(-dt*14));
- const w=walkerEnsure();if(w){w.root.position.set(DRV.x,DRV.y,DRV.z);w.root.rotation.y=DRV.wyaw||0;charPlay(w,moving?(run?'Jog_Fwd_Loop':'Walk_Loop'):'Idle_Loop',.2,moving?(run?1.15:1.45):1);charTick(w,dt);w.root.visible=S.view!=='first'}
+ try{const w=walkerEnsure();if(w){w.root.position.set(DRV.x,DRV.y,DRV.z);w.root.rotation.y=DRV.wyaw||0;charPlay(w,moving?(run?'Jog_Fwd_Loop':'Walk_Loop'):'Idle_Loop',.2,moving?(run?1.15:1.45):1);charTick(w,dt);w.root.visible=S.view!=='first'}}catch(e){reportErr('walker',e)}
  pitch=clamp(pitch,-1.3,1.2);camera.rotation.order='YXZ';
  if(S.view==='first'){camera.position.set(DRV.x,DRV.y+1.62+(moving?Math.abs(Math.sin(t*(run?6:4.2)))*.045:0),DRV.z);camera.rotation.set(pitch,yaw,0);DRV.snap=false}
  else{const pc=clamp(pitch,-.9,.5),d=4.3,cx=DRV.x-fx*d*Math.cos(pc),cz=DRV.z-fz*d*Math.cos(pc),cy=Math.max(DRV.y+1.9-Math.sin(pc)*d,walkY(cx,cz)+.5);
@@ -2152,7 +2182,7 @@ function walkUpdate(dt,ui){const fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos
  const nearCar=DRV.car&&Math.hypot(DRV.x-DRV.park.x,DRV.z-DRV.park.z)<DRV.car.K.L/2+2.2;DRV.near=near;DRV.nearCar=nearCar;
  $('#dspd').parentElement.style.display='none';
  $('#dtip').textContent=(S.job?`${JOBS[S.job.type].em} ${S.job.i+1}/${S.job.steps.length} · ${Math.ceil(S.job.left)}s · `:'')+(RACE.on?`🏁 ${RACE.cp}/${RACE.cps.length} · ${RACE.t.toFixed(1)}s · `:'')+(S.deliv?(Math.hypot(DRV.x-S.deliv.x,DRV.z-S.deliv.z)<4.5?'📦 Press E to deliver! · ':`📦 ${Math.ceil(S.deliv.left)}s · `):'')+(S.cooler.length?`🧊 ${S.cooler.length} fish in your cooler · `:'')+(near?`Press E: ${near.name}`:nearCar?'Press E: get in your car':inCity(DRV.x,DRV.z)?'Walk onto a glowing circle and press E':onPier(DRV.x,DRV.z)?'Your boat is at the end of the dock':DRV.z<CITY.z0?'Follow the road to the city · hold Shift to run':'');
- pedsTick(dt)}
+ try{pedsTick(dt)}catch(e){reportErr('people',e)}}
 function canDrive(x,z){if(Math.hypot(x,z)>780)return false;const h=th(x,z);if(h<.45)return false;const gx=th(x+1.5,z)-th(x-1.5,z),gz=th(x,z+1.5)-th(x,z-1.5);if(Math.hypot(gx,gz)/3>.6)return false;
  for(const b of BLD)if(x>b.x0-1.1&&x<b.x1+1.1&&z>b.z0-1.1&&z<b.z1+1.1)return false;return !trafficBlocks(x,z,2.6)}
 function driveUpdate(dt,ui){if(DRV.mode==='walk'){walkUpdate(dt,ui);return}if(!DRV.car){getOutCar();return}$('#dspd').parentElement.style.display='';const C=CARS[S.car],K=DRV.car.K,cg=DRV.car.g;
@@ -2894,9 +2924,18 @@ BIZ_DEF.hotel={name:'Grand Hotel',floor:[24,17],door:[10.5,10.5],wall:0xe8dcc8,f
 LOCS.hotel={type:'hotel',n:1,cost:9000};LVLREQ.loc.hotel=9;
 
 /* ================= go ================= */
+$('#unstuck').addEventListener('click',e=>{e.stopPropagation();const T=(n,f)=>{try{f()}catch(err){reportErr&&reportErr('unstuck '+n,err)}};
+ T('photo',()=>{if(PH.on)photoToggle()});PH.on=false;document.body.classList.remove('photo');T('panel',()=>{$('#panel').hidden=true;panelOpen=false});cardOpen=false;chatOpen=false;T('cm',()=>{cmodalOpen=false;$('#cmodal').hidden=true});
+ T('biz',()=>{if(BZ.on)bizExit()});T('swim',()=>{if(SW.on)exitSwim('')});T('race',()=>{if(BR.on){BR.count=0}});g_pl.onHelm=false;T('fish',()=>resetFishing());for(const k in keys)keys[k]=false;
+ T('area',()=>{if(S.area!=='lake'&&!DRV.on){}});T('land',()=>{if(DRV.on)exitDrive(true);if(S.area==='lake')enterLand(DOCK.x+1.2,DOCK.z1+2.5,Math.PI,true)});save();say('Unstuck! You are back on the dock',3)});
+
 buildBoat();applyArea();spawnNpcs();renderUI();iceBoatVis();if(S.trunk&&S.trunk.length){S.cooler.push(...S.trunk);S.trunk=[]}if(S.area==='lake')enterLand(DOCK.x+1.2,DOCK.z1+2.5,Math.PI,true);
 $('#play').disabled=false;$('#play').textContent='Click to play';$('#play').addEventListener('click',()=>{if(DRV.on&&DRV.mode==='walk'&&!S.seenDock){S.seenDock=1;save();setTimeout(()=>say('Welcome! Your boat is at the end of the dock behind you. The city is up the road. Follow the signs!',6),400)}});
 let last=performance.now();
-renderer.setAnimationLoop(now=>{const dt=Math.min(.05,(now-last)/1000);last=now;ex2Tick(dt);ex3Tick(dt);progTick(dt);timeTick(dt);tourTick(dt);delivTick(dt);if(BZ.on){bizUpdate(dt);const rp=composer.passes[0];rp.scene=BZ.cur.scene;rp.camera=BZ.cur.cam;composer.render(dt);rp.scene=scene;rp.camera=camera}else{if(!PH.on){update(dt);trafficTick(dt)}composer.render(dt);if(PH.snap){PH.snap=false;photoSnap()}}if(LATE.prev)prevRender(dt)});
+const ERRS=new Set();function reportErr(where,e){const m=(e&&e.message)||String(e),k=where+m;if(ERRS.has(k)||ERRS.size>6)return;ERRS.add(k);let b=document.getElementById('errbox');if(!b){b=document.createElement('div');b.id='errbox';b.style.cssText='position:fixed;left:10px;bottom:10px;max-width:46vw;z-index:99999;background:rgba(150,20,20,.92);color:#fff;font:12px/1.35 monospace;padding:8px 10px;border-radius:8px;pointer-events:none;white-space:pre-wrap';document.body.appendChild(b)}const ln=((e&&e.stack)||'').split('\n').find(l=>/index|html|<anonymous>/.test(l))||'';b.textContent+=(b.textContent?'\n':'')+'⚠ '+where+': '+m+(ln?'\n   '+ln.trim().slice(0,140):'');console.error(where,e)}
+addEventListener('error',ev=>reportErr('page',ev.error||ev.message));addEventListener('unhandledrejection',ev=>reportErr('promise',ev.reason));
+const GT=(n,f)=>{try{f()}catch(e){reportErr(n,e)}};
+renderer.setAnimationLoop(now=>{const dt=Math.min(.05,(now-last)/1000);last=now;GT('ex2',()=>ex2Tick(dt));GT('ex3',()=>ex3Tick(dt));GT('prog',()=>progTick(dt));GT('time',()=>timeTick(dt));GT('tour',()=>tourTick(dt));GT('deliv',()=>delivTick(dt));if(BZ.on){GT('biz',()=>bizUpdate(dt));GT('bizdraw',()=>{const rp=composer.passes[0];rp.scene=BZ.cur.scene;rp.camera=BZ.cur.cam;try{composer.render(dt)}finally{rp.scene=scene;rp.camera=camera}})}else{if(!PH.on){GT('update',()=>update(dt));GT('traffic',()=>trafficTick(dt))}GT('draw',()=>composer.render(dt));if(PH.snap){PH.snap=false;GT('photo',()=>photoSnap())}}if(LATE.prev)GT('prev',()=>prevRender(dt))});
 </script>
+<div style="position:fixed;left:6px;bottom:4px;font:11px sans-serif;color:#fff;opacity:.35;z-index:5;pointer-events:none">v30</div>
 </body></html>
