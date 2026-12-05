@@ -153,7 +153,7 @@ h3{font:400 22px/1.2 'Lilita One',sans-serif;margin:14px 0 4px}
     <li><kbd>B</kbd> shop and permits &nbsp; <kbd>J</kbd> journal &nbsp; <kbd>F</kbd> summon a boss &nbsp; <kbd>Esc</kbd> pause</li>
   </ul>
   <button id="play" disabled>Loading 3D…</button>
-  <div style="opacity:.45;font-size:12px;margin-top:6px">version 30</div>
+  <div style="opacity:.45;font-size:12px;margin-top:6px">version 31</div>
   <button id="unstuck" style="display:block;margin:10px auto 0;background:#2b3442;color:#fff;border:1px solid #556;border-radius:10px;padding:8px 14px;font-weight:700;cursor:pointer">Stuck? Click here</button>
   <p id="note">Best on a computer with a mouse. 3D nature, characters and animations by Quaternius (CC0).</p>
 </div></div>
@@ -379,7 +379,7 @@ const cloudMat=new THREE.ShaderMaterial({side:THREE.BackSide,transparent:true,de
  void main(){vec3 d=normalize(vD);if(d.y<.005)discard;vec2 uv=d.xz/(d.y+.08)*.9+vec2(time*.004,time*.002);
  float c=smoothstep(cover,cover+.32,fbm(uv*1.3));float lit=clamp(fbm(uv*1.3+sunD.xz*.06)*1.1+pow(max(dot(d,sunD),0.),5.)*.8,0.,1.);
  gl_FragColor=vec4(mix(darkC,litC,lit),c*smoothstep(.005,.18,d.y)*.92);}`});
-const clouds=new THREE.Mesh(new THREE.SphereGeometry(4000,32,16),cloudMat);clouds.renderOrder=-1;scene.add(clouds);
+const clouds=new THREE.Mesh(new THREE.SphereGeometry(4000,32,16),cloudMat);clouds.renderOrder=-1;clouds.visible=false;scene.add(clouds);
 const lavaDome=new THREE.Mesh(new THREE.SphereGeometry(9000,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
  vertexShader:'varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
  fragmentShader:'varying vec3 vP;void main(){float h=vP.y;vec3 c=mix(vec3(.5,.11,.03),vec3(.03,.008,.012),smoothstep(0.,.45,h));c=mix(c,vec3(.22,.04,.015),1.-smoothstep(-.15,0.,h));gl_FragColor=vec4(c,1.);}'}));
@@ -708,7 +708,7 @@ function applyArea(){const a=S.area,lv=a==='lava',oc=a==='ocean'||a==='island',q
  else{sunLight.color.set(q.sun);sunLight.intensity=q.si;hemi.color.set(q.hs);hemi.groundColor.set(q.hg);hemi.intensity=q.hi;lavaLight.intensity=0;pMat.color.set(0xe6fbff);
   if(WU.sunDirection)WU.sunDirection.value.copy(sunDir);if(WU.waterColor)WU.waterColor.value.set(q.water);WU.shoreOn.value=oc?0:1;WU.swellAmt.value=oc?1:0;
   if(hdrTex&&a==='lake'){sky.visible=false;scene.background=hdrTex;scene.environment=hdrTex}else{sky.visible=true;scene.background=null;scene.environment=ENV[skyKey(a)]}}
- const ub=useBack(a);clouds.visible=!ub;for(const p of volcanoParts)p.visible=!(ub&&lv);
+ const ub=useBack(a);clouds.visible=false;for(const p of volcanoParts)p.visible=!(ub&&lv);
  if(ub){const b=BACK[a],al=(b.sun[0]/360-.25)*Math.PI*2,la=THREE.MathUtils.degToRad(b.sun[1]);sunDir.set(Math.cos(la)*Math.cos(al),Math.sin(la),Math.cos(la)*Math.sin(al)).normalize();
   sky.visible=false;lavaDome.visible=false;mountains.visible=false;oceanG.visible=false;scene.background=b.tex;scene.backgroundIntensity=.95/renderer.toneMappingExposure;scene.environment=b.tex;scene.fog=new THREE.FogExp2(b.fog,q.fd);
   if(WU.sunDirection)WU.sunDirection.value.copy(sunDir);if(lv)lavaLight.intensity=1.2}else scene.backgroundIntensity=1;
@@ -1096,7 +1096,7 @@ function diveAction(){if(panelOpen||cardOpen||chatOpen)return;
 function exitSwim(msg){if(SW.sub){SW.sub=false;subLight.visible=false;$('#subui').hidden=true}for(const f of SW.fish)uwG.remove(f.obj);for(const c of SW.critters)uwG.remove(c.m);SW.fish=[];SW.critters=[];
  SW.on=false;SW.under=false;uwG.visible=false;gunG.visible=false;spear.visible=false;spLine.visible=false;SW.spear.fish=null;
  const wy=yaw;boatG.add(camera);yaw=wy-boat.yaw;g_pl.x=0;g_pl.z=BI.walk.z0-.3;g_pl.onHelm=false;camLocal.set(g_pl.x,BI.floor+1.95,g_pl.z);applyArea();if(msg)say(msg,2)}
-function setUnder(u){if(u===SW.under)return;SW.under=u;if(u){scene.fog=uwFog;scene.background=uwBg;sky.visible=false;clouds.visible=false;water.visible=false;uwSurf.visible=true;renderer.toneMappingExposure=.6}else{clouds.visible=true;applyArea();uwSurf.visible=false}}
+function setUnder(u){if(u===SW.under)return;SW.under=u;if(u){scene.fog=uwFog;scene.background=uwBg;sky.visible=false;clouds.visible=false;water.visible=false;uwSurf.visible=true;renderer.toneMappingExposure=.6}else{clouds.visible=false;applyArea();uwSurf.visible=false}}
 function fireSpear(){const sp=SW.spear;if(sp.state!=='ready'||SW.surf)return;loaded.visible=false;loaded.getWorldPosition(sp.pos);camera.getWorldDirection(sp.dir);sp.state='fly';sp.dist=0;sp.fish=null;spear.visible=true;spLine.visible=true;
  for(let i=0;i<6;i++){bLife[bI]=1;bPos[bI*3]=sp.pos.x+rnd(-.1,.1);bPos[bI*3+1]=sp.pos.y;bPos[bI*3+2]=sp.pos.z+rnd(-.1,.1);bI=(bI+1)%BN}}
 function grabCritter(){let best=null,bd=2.4;for(const c of SW.critters){const d=camera.position.distanceTo(c.m.position);if(d<bd){bd=d;best=c}}
@@ -2706,7 +2706,7 @@ function sfx(k,p,n){if(!AUD.ctx||!S.sfx)return;const now=AUD.ctx.currentTime;if(
   case 'pop':tone(880,.08,'sine',.08);break;case 'beep':tone(660,.18,'square',.06);break;case 'go':tone(990,.45,'square',.08);break;case 'clunk':nburst(.25,300,'lowpass',.5);tone(90,.2,'sine',.25);break;case 'shutter':nburst(.08,3000,'highpass',.3);nburst(.06,2000,'highpass',.2,.09);break;
   case 'siren':tone(700,.4,'sine',.06);tone(950,.4,'sine',.06,.4);break;case 'sizzle':nburst(.5,3500,'highpass',.06);break}}
 const _av=new THREE.Vector3();const SCALE=[0,2,4,7,9,12,14,16],ROOTS=[0,-3,5,-5];
-function audTick(dt){if(!AUD.ctx)return;const C=AUD.ctx,A=AUD.amb,onBoat=!DRV.on&&!BZ.on&&!PH.on,inCityN=DRV.on&&inCity(DRV.x,DRV.z)&&!BZ.on,wx=S.area==='lava'?'clear':S.wx,lerpG=(g,v)=>g.gain.setTargetAtTime(v,C.currentTime,.3);
+function audTick(dt){if(!AUD.ctx)return;const C=AUD.ctx,A=AUD.amb,onBoat=!DRV.on&&!BZ.on&&!PH.on,inCityN=DRV.on&&inCity(DRV.x,DRV.z)&&!BZ.on,wx=S.area==='lava'?'clear':S.wx,lerpG=(g,v)=>{const n=g&&(g.gain?g:g.g);if(n&&n.gain)n.gain.setTargetAtTime(v,C.currentTime,.3)};
  lerpG(A.water,(onBoat&&S.area!=='lava'&&!iceOn())?.09:DRV.on&&DRV.z<240&&!BZ.on?.04:0);lerpG(A.rain,BZ.on?0:wx==='rain'?(season()==='winter'?.02:.1):wx==='storm'?.18:0);lerpG(A.wind,BZ.on?0:wx==='storm'?.12:iceOn()?.06:wx==='fog'?.03:.015);lerpG(A.city,inCityN?.06:0);
  const car=DRV.on&&DRV.mode==='car'&&!BZ.on;A.engine.g.gain.setTargetAtTime(car?.035+Math.abs(DRV.v)*.0008:onBoat&&Math.abs(boat.v)>.3?.02:0,C.currentTime,.15);A.engine.o.frequency.setTargetAtTime(car?38+Math.abs(DRV.v)*3.2:30+Math.abs(boat.v)*4,C.currentTime,.1);
  if(g.mode==='reel'&&!BZ.on){AUD.reelT=(AUD.reelT||0)-dt;if(AUD.reelT<=0){AUD.reelT=.13-.06*(g.tension||0);sfx('click')}}if(PO.on){AUD.sirT=(AUD.sirT||0)-dt;if(AUD.sirT<=0){AUD.sirT=.8;sfx('siren')}}
@@ -2937,5 +2937,5 @@ addEventListener('error',ev=>reportErr('page',ev.error||ev.message));addEventLis
 const GT=(n,f)=>{try{f()}catch(e){reportErr(n,e)}};
 renderer.setAnimationLoop(now=>{const dt=Math.min(.05,(now-last)/1000);last=now;GT('ex2',()=>ex2Tick(dt));GT('ex3',()=>ex3Tick(dt));GT('prog',()=>progTick(dt));GT('time',()=>timeTick(dt));GT('tour',()=>tourTick(dt));GT('deliv',()=>delivTick(dt));if(BZ.on){GT('biz',()=>bizUpdate(dt));GT('bizdraw',()=>{const rp=composer.passes[0];rp.scene=BZ.cur.scene;rp.camera=BZ.cur.cam;try{composer.render(dt)}finally{rp.scene=scene;rp.camera=camera}})}else{if(!PH.on){GT('update',()=>update(dt));GT('traffic',()=>trafficTick(dt))}GT('draw',()=>composer.render(dt));if(PH.snap){PH.snap=false;GT('photo',()=>photoSnap())}}if(LATE.prev)GT('prev',()=>prevRender(dt))});
 </script>
-<div style="position:fixed;left:6px;bottom:4px;font:11px sans-serif;color:#fff;opacity:.35;z-index:5;pointer-events:none">v30</div>
+<div style="position:fixed;left:6px;bottom:4px;font:11px sans-serif;color:#fff;opacity:.35;z-index:5;pointer-events:none">v31</div>
 </body></html>
