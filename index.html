@@ -153,7 +153,7 @@ h3{font:400 22px/1.2 'Lilita One',sans-serif;margin:14px 0 4px}
     <li><kbd>B</kbd> shop and permits &nbsp; <kbd>J</kbd> journal &nbsp; <kbd>F</kbd> summon a boss &nbsp; <kbd>Esc</kbd> pause</li>
   </ul>
   <button id="play" disabled>Loading 3D…</button>
-  <div style="opacity:.45;font-size:12px;margin-top:6px">version 31</div>
+  <div style="opacity:.45;font-size:12px;margin-top:6px">version 32</div>
   <button id="unstuck" style="display:block;margin:10px auto 0;background:#2b3442;color:#fff;border:1px solid #556;border-radius:10px;padding:8px 14px;font-weight:700;cursor:pointer">Stuck? Click here</button>
   <p id="note">Best on a computer with a mouse. 3D nature, characters and animations by Quaternius (CC0).</p>
 </div></div>
@@ -478,9 +478,9 @@ function terrain(size,segs,hf,colFn,rough){const geo=new THREE.PlaneGeometry(siz
 const lakeG=new THREE.Group(),lavaG=new THREE.Group(),oceanG=new THREE.Group();const volcanoParts=[];scene.add(lakeG,lavaG,oceanG);
 const padData=[];let padMesh=null;const procNear=[];
 lakeG.add(terrain(1700,240,th,(x,y,z)=>{const v=(Math.sin(x*.3)*Math.cos(z*.27)+Math.sin(x*.07+z*.05))*.03;
- if(y<-.5)return[.22,.21,.16];if(y<.9)return[.55+v,.5+v,.38+v];if(y>24)return[.36+v,.34+v,.31+v];const k=sstep(y,.9,6);return[lerp(.3,.19,k)+v,lerp(.36,.33,k)+v*1.5,lerp(.16,.11,k)+v]},.95));
+ if(y<-.5)return[.22,.21,.16];if(y<.9)return[.55+v,.5+v,.38+v];const k=sstep(y,.9,6);return[lerp(.3,.19,k)+v,lerp(.36,.33,k)+v*1.5,lerp(.16,.11,k)+v]},.95));
 lavaG.add(terrain(1700,200,th,(x,y,z)=>{const v=(Math.sin(x*.3)*Math.cos(z*.27))*.02;if(y<1.2)return[.35,.08,.02];return[.08+v,.06+v,.06+v]},.85));
-const mountains=terrain(7000,180,(x,z)=>{const r=Math.hypot(x,z);if(r<840)return th(x,z)-4;const n=Math.sin(x*.004)*Math.cos(z*.005)+Math.sin(x*.011+2)*Math.sin(z*.009)*.6+Math.abs(Math.sin(x*.023)*Math.cos(z*.019))*.5;
+const mountains=terrain(7000,180,(x,z)=>{const r=Math.hypot(x,z);if(r<730)return -60;if(r<840)return th(x,z)-4;const n=Math.sin(x*.004)*Math.cos(z*.005)+Math.sin(x*.011+2)*Math.sin(z*.009)*.6+Math.abs(Math.sin(x*.023)*Math.cos(z*.019))*.5;
  return lerp(th(x,z)-4,-5+29+sstep(r,900,1500)*(170+n*110),sstep(r,840,900))},(x,y)=>{const s=sstep(y,60,220);return[lerp(.3,.75,s),lerp(.34,.78,s),lerp(.36,.82,s)]},1);
 mountains.material.map=null;scene.add(mountains);
 {const d=new THREE.Object3D(),col=new THREE.Color();
@@ -2757,7 +2757,7 @@ const FOREST=new THREE.Group();lakeG.add(FOREST);
 natReady.then(()=>{if(POTATO)return;const keys=['CommonTree_1','CommonTree_3','CommonTree_5','Pine_1','Pine_3','Pine_5'],L={};for(const k of keys)L[k]=[];const rocks=[];const n=Math.round(1000*(NDENS||1));let c=0;
  for(let i=0;i<n*4&&c<n;i++){const a=Math.random()*6.283,r=rnd(215,770),x=Math.cos(a)*r,z=Math.sin(a)*r,h=th(x,z);if(h<2.2)continue;const w=cityW(x,z);if(w[0]>0||w[1]>0)continue;
   if(FLATS.some(f=>Math.hypot(x-f.x,z-f.z)<f.r+16))continue;if(PATHS.some(P=>{const dx=P.b[0]-P.a[0],dz=P.b[1]-P.a[1],tt=clamp(((x-P.a[0])*dx+(z-P.a[1])*dz)/(dx*dx+dz*dz),0,1);return Math.hypot(x-P.a[0]-dx*tt,z-P.a[1]-dz*tt)<12}))continue;
-  const k=r>420?pick(['Pine_1','Pine_3','Pine_5','CommonTree_5']):pick(keys);L[k].push(natMat(x,h-.25,z,rnd(1.1,2)));c++;if(Math.random()<.12)rocks.push(natMat(x+rnd(-6,6),th(x,z)-.3,z+rnd(-6,6),rnd(1.5,3.5)))}
+  const k=r>420?pick(['Pine_1','Pine_3','Pine_5','CommonTree_5']):pick(keys);L[k].push(natMat(x,h-.25,z,rnd(1.1,2)));c++;if(Math.random()<.12){const rx=x+rnd(-6,6),rz=z+rnd(-6,6),ry=Math.min(th(rx,rz),th(rx+1.5,rz),th(rx-1.5,rz),th(rx,rz+1.5),th(rx,rz-1.5));rocks.push(natMat(rx,ry-.6,rz,rnd(1.2,2.4)))}}
  for(const k of keys)natInst(k,L[k],FOREST);natInst('Rock_Medium_2',rocks,FOREST);setTimeout(seasonizeAll,300)});
 /* ---------- bigger city: mall, museum, park, stadium, hotel ---------- */
 {const mall={x:-62,z:628,w:88,d:50,h:13},fx=mall.x+mall.w/2;cmesh(uvBox(mall.w,mall.h,mall.d),[FAC.white,FAC.white,FAC.roof,FAC.roof,FAC.white,FAC.white],mall.x,CY+.18+mall.h/2,mall.z);BLD.push({x0:mall.x-mall.w/2,x1:fx,z0:mall.z-mall.d/2,z1:mall.z+mall.d/2});
@@ -2937,5 +2937,5 @@ addEventListener('error',ev=>reportErr('page',ev.error||ev.message));addEventLis
 const GT=(n,f)=>{try{f()}catch(e){reportErr(n,e)}};
 renderer.setAnimationLoop(now=>{const dt=Math.min(.05,(now-last)/1000);last=now;GT('ex2',()=>ex2Tick(dt));GT('ex3',()=>ex3Tick(dt));GT('prog',()=>progTick(dt));GT('time',()=>timeTick(dt));GT('tour',()=>tourTick(dt));GT('deliv',()=>delivTick(dt));if(BZ.on){GT('biz',()=>bizUpdate(dt));GT('bizdraw',()=>{const rp=composer.passes[0];rp.scene=BZ.cur.scene;rp.camera=BZ.cur.cam;try{composer.render(dt)}finally{rp.scene=scene;rp.camera=camera}})}else{if(!PH.on){GT('update',()=>update(dt));GT('traffic',()=>trafficTick(dt))}GT('draw',()=>composer.render(dt));if(PH.snap){PH.snap=false;GT('photo',()=>photoSnap())}}if(LATE.prev)GT('prev',()=>prevRender(dt))});
 </script>
-<div style="position:fixed;left:6px;bottom:4px;font:11px sans-serif;color:#fff;opacity:.35;z-index:5;pointer-events:none">v31</div>
+<div style="position:fixed;left:6px;bottom:4px;font:11px sans-serif;color:#fff;opacity:.35;z-index:5;pointer-events:none">v32</div>
 </body></html>
