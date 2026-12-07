@@ -152,12 +152,12 @@ body.onland #hint,body.onland #prompt{display:none}
     <li><kbd>T</kbd> chat with other fishers. They post coordinates where fish are biting</li>
     <li><kbd>G</kbd> drop or pull up traps &nbsp; <kbd>V</kbd> dive in and spearfish (ocean). Underwater: WASD swim, Space up, C down, click to shoot, E to grab</li>
     <li><kbd>E</kbd> at the dock: hop in your car and drive to the city. Buy your Fish Shack and Bait &amp; Fish Mart there, plus seasonings and cars</li>
-    <li><kbd>Space</kbd> jump &nbsp; <kbd>Q</kbd> skateboard tricks at the skatepark</li>
+    <li>Driving: <kbd>Space</kbd> handbrake to drift, <kbd>Shift</kbd> nitro &nbsp; <kbd>K</kbd> world map &nbsp; <kbd>Space</kbd> jump &nbsp; <kbd>Q</kbd> skateboard tricks at the skatepark</li>
      <li><kbd>P</kbd> switch between third-person (see yourself) and first-person</li>
     <li><kbd>B</kbd> shop and permits &nbsp; <kbd>J</kbd> journal &nbsp; <kbd>F</kbd> summon a boss &nbsp; <kbd>Esc</kbd> pause</li>
   </ul>
   <button id="play" disabled>Loading 3D…</button>
-  <div style="opacity:.45;font-size:12px;margin-top:6px">version 41</div>
+  <div style="opacity:.45;font-size:12px;margin-top:6px">version 46</div>
   <button id="unstuck" style="display:block;margin:10px auto 0;background:#2b3442;color:#fff;border:1px solid #556;border-radius:10px;padding:8px 14px;font-weight:700;cursor:pointer">Stuck? Click here</button>
   <p id="note">Best on a computer with a mouse. 3D nature, characters and animations by Quaternius (CC0).</p>
 </div></div>
@@ -829,8 +829,7 @@ function update(dt){t+=dt;const R=crewHas('mate')?Object.assign({},RODS[S.rod],{
  // waves + boat motion
  WU.waveAmp.value=(S.area==='ocean'?2.2:1)*(S.wx==='storm'?1.9:S.wx==='rain'?1.25:1)*(1+.35*Math.sin(t*.05)+.15*Math.sin(t*.13));
  {const L=Bo.L/2,Bw=Bo.B/2,rx=Math.cos(boat.yaw),rz=-Math.sin(boat.yaw),h0=waveH(boat.x,boat.z),hf=waveH(boat.x+f.x*L,boat.z+f.z*L),hb=waveH(boat.x-f.x*L,boat.z-f.z*L),hr=waveH(boat.x+rx*Bw,boat.z+rz*Bw),hl=waveH(boat.x-rx*Bw,boat.z-rz*Bw);
-  g.boatY=lerp(g.boatY,(h0+hf+hb)/3,1-Math.exp(-dt*4));boatG.position.set(boat.x,g.boatY,boat.z);
-  boatG.rotation.set(Math.atan((hf-hb)/(L*2))+boat.v*.006,boat.yaw,Math.atan((hr-hl)/(Bw*2))*.8+g.steer*boat.v*.004,'YXZ')}
+  boatWater(dt,f,L,Bw,rx,rz,h0,hf,hb,hr,hl)}
  WU.waveTime.value=t;WU.boatPos.value.set(boat.x,0,boat.z);WU.boatDir.value.set(f.x,f.z);WU.boatSpeed.value=Math.max(0,boat.v);WU.splashAmt.value=Math.max(0,WU.splashAmt.value-dt*1.5);
  if(SW.on){water.position.x=camera.position.x;water.position.z=camera.position.z}else{water.position.x=boat.x;water.position.z=boat.z}
  updateBuoys();
@@ -1198,13 +1197,7 @@ function npcTarget(n){const hot=spots.filter(p=>p.hot);let tx,tz,tries=0;
  do{if(hot.length&&Math.random()<.7){const p=pick(hot),a=rnd(0,6.283),r=rnd(0,p.r*.7);tx=p.x+Math.cos(a)*r;tz=p.z+Math.sin(a)*r}else{const a=rnd(0,6.283),r=rnd(20,AREAS[S.area].R*.85);tx=Math.cos(a)*r;tz=Math.sin(a)*r}tries++}
  while((Math.hypot(tx-boat.x,tz-boat.z)<25||npcs.some(o=>o!==n&&Math.hypot(tx-o.x,tz-o.z)<18))&&tries<20);n.tx=tx;n.tz=tz;n.state='travel'}
 function npcCatch(n){const list=SP.filter(s=>s.a===fishArea()&&s.dm<=8),sp=spotAt(n.x,n.z),f=rollFish(pickFish(list,sp&&sp.hot?1.5:0));tmp.copy(n.bob);splash(tmp,30,2);ripple(n.bob,1);
- if(Math.random()<.6)chat(n.name,pick([`Got a ${f.s.name}, ${f.wt.toFixed(1)} kg at ${coordStr(n.x,n.z)}!`,`${f.s.name} on board! ${f.wt.toFixed(1)} kg`,`Another ${f.s.name} at ${coordStr(n.x,n.z)}. Good luck here!`]),n.col)}
-function npcTalk(){if(!npcs.length)return;const n=pick(npcs),r=Math.random(),hot=spots.filter(p=>p.hot),cold=spots.filter(p=>!p.hot);
- if(r<.38&&hot.length){const p=pick(hot),c=coordStr(p.x,p.z);chat(n.name,pick([`Fish are biting at ${c}!`,`Good luck at ${c}, the bite is on.`,`Hot spot at ${c}, come quick!`,`Tons of fish on my sonar at ${c}.`]),n.col)}
- else if(r<.62&&cold.length){const p=pick(cold),c=coordStr(p.x,p.z);chat(n.name,pick([`No luck at ${c}. Nothing biting.`,`Dead water at ${c}, I'm moving on.`,`Been sitting at ${c} forever. Zero bites.`]),n.col)}
- else chat(n.name,pick({lake:['Beautiful sunset tonight.','Anyone seen the Kraken lately?','Lost my lure on a snag. Ugh.','The pike are sneaky today.','Bass are hitting near the lily pads.'],
-  ocean:['Swells are big today, hold on!','Saw a marlin jump out past the island.','Something huge is circling deep down…','Watch your line tension on the tuna.','Lighthouse is a good landmark if you get lost.'],
-  lava:['Is it just me or is it hot out here?','My hat almost caught fire.','Dragon Carp sighting near the spires!','Keep that barge away from the crater.','Ember Minnows everywhere today.']}[S.area]),n.col)}
+ if(Math.random()<.35)chat(n.name,freshLine('catch',[`Got a ${f.s.name}, ${f.wt.toFixed(1)} kg at ${coordStr(n.x,n.z)}!`,`${f.s.name} on board! ${f.wt.toFixed(1)} kg`,`Another ${f.s.name} at ${coordStr(n.x,n.z)}. Good luck here!`,`Whoa, a ${f.wt.toFixed(1)} kg ${f.s.name}!`,`Reeled in a ${f.s.name}. Not bad!`]),n.col)}
 function updateNpcs(dt){g.chatT-=dt;if(g.chatT<=0){g.chatT=rnd(14,26);npcTalk()}
  g.spotT-=dt;if(g.spotT<=0){genSpots();if(npcs.length){const n=pick(npcs);chat(n.name,'The bite just moved. Where I was is dead now.',n.col)}}
  const Bo=BOATS[S.boat];
@@ -1241,6 +1234,59 @@ function filterText(str){const parts=str.split(/(\s+)/);let bad=false;
 function openChat(){chatOpen=true;mouseDown=false;if(g.mode==='charge')g.mode='idle';for(const k in keys)keys[k]=false;const i=$('#cin');i.style.display='block';i.value='';if(document.pointerLockElement)document.exitPointerLock();$('#start').hidden=true;renderChat();setTimeout(()=>i.focus(),0)}
 function closeChat(){const i=$('#cin');i.style.display='none';i.blur();chatOpen=false;renderChat();lock()}
 $('#cin').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){const v=e.target.value.trim();if(v){const f=filterText(v);chat(S.look.name||'You',f.text,'#ffffff');npcReply(v,f.bad)}closeChat()}else if(e.key==='Escape'){closeChat()}});
+/* ================= fisher chat brain: real replies, no repeats ================= */
+const RECENT={};function freshLine(key,arr){const r=RECENT[key]||(RECENT[key]=[]);let opts=arr.filter(x=>!r.includes(x));if(!opts.length){r.length=0;opts=arr}const v=pick(opts);r.push(v);while(r.length>Math.max(1,Math.floor(arr.length*.7)))r.shift();return v}
+const CHATMEM={topic:null,lastNpc:null,asked:null,t:0};
+const pName=()=>{const n=(S.look&&S.look.name||'').trim();return n&&n.length<17?n:'friend'};
+const T_=(a)=>a;
+const BRAIN=[
+ {k:'greet',re:/\b(hi|hello|hey|sup|yo|howdy|hiya|wassup|whats up|what's up|good morning|good evening)\b/,say:()=>[`Hey ${pName()}! Catching anything?`,`Hi ${pName()}! Nice day on the water.`,`Yo! Welcome out, ${pName()}.`,`Howdy ${pName()}! The fish are awake today.`,`Hey hey! Pull up a spot, plenty of fish for everyone.`,`Oh hi ${pName()}! I was just about to cast.`],ask:'catching'},
+ {k:'how',re:/how are you|how r u|hru|how's it going|hows it going|how you doing|you good/,say:()=>['Doing great! Just reeled in a nice one.','Pretty good! Bit sunburned though.','Can\'t complain, the water\'s calm.','Tired, been out since sunrise. Worth it!','Awesome, thanks for asking! You?'],ask:'mood'},
+ {k:'what',re:/what are you doing|wyd|what r u doing|whatcha doing|what you doing/,say:()=>['Waiting for a big bite.','Changing my bait, the worms got soggy.','Watching my bobber. Very exciting stuff.','Trying to beat my record bass.','Looking for the hot spot everyone keeps talking about.']},
+ {k:'name',re:/your name|ur name|who are you|who r u/,say:n=>[`I'm ${n.name}! Been fishing here for years.`,`Name's ${n.name}. Nice to meet ya!`,`${n.name}, at your service. Mostly at the fish's service, really.`]},
+ {k:'spot',re:/where|spot|bite|biting|good place|fish here|any fish|catch/,say:()=>{if(DRV.on)return['Walk back to the dock and hop on your boat. The bite\'s out on the lake!','Lake\'s the place. Grab your boat at the end of the dock.'];const hot=spots.filter(p=>p.hot);if(!hot.length)return['Spots keep moving. Watch the chat, someone always finds them!','Nothing hot right now. Try near the lily pads?'];const c=coordStr(pick(hot).x,pick(hot).z);return[`Try ${c}! That's where they're biting.`,`Go to ${c}, my sonar is lighting up there.`,`${c}. Trust me. Go fast before it moves!`]},topic:'fishing'},
+ {k:'boss',re:/boss|kraken|megalodon|serpent|monster|squid|shark|phoenix/,say:()=>{const B=BOSS[bossKey()];return[`Catch ${B.need} fish here and press F to call ${B.name}. Bring your strongest rod!`,`${B.name}? I saw a shadow once... huge! You need ${B.need} catches first.`,`Bosses pull super hard. Let go when the tension bar goes red!`]},topic:'boss'},
+ {k:'money',re:/money|coin|rich|cash|earn|broke|poor/,say:()=>['Cook your fish at your restaurant, that\'s where the real money is.','Rare fish sell for way more. Golden ones especially!','Hire workers at your shops so they earn coins while you fish.','Do the daily challenge, easy coins.','The bank pays interest every day if you save up.','Catch a thief in the city, the police pay a reward!'],topic:'money'},
+ {k:'police',re:/police|cops|cop|jail|wanted|arrest|chase|thief|thieves|robber/,say:()=>['Don\'t speed near the police, they WILL chase you!','If the cops catch you, it\'s jail time and a fine. Not fun.','Lose the police by getting far away and staying hidden.','I saw a thief run out of the mart yesterday! The police got him.','Catch a thief on foot and you get 150 coins. Easy money!'],topic:'police'},
+ {k:'gym',re:/gym|workout|muscle|strong|buff|exercise|lift/,say:()=>['The Iron Gym is in the city. The punching bag is my favorite!','Treadmill tip: tap A and D really fast.','I tried the pull-up bar. Held too long and fell off, haha.','Get buff and you even run faster!'],topic:'gym'},
+ {k:'skate',re:/skate|skateboard|skatepark|trick|kickflip|hospital|hurt/,say:()=>['Skateboards are cheap but you WILL fall. Ask me how I know.','Press Q at the skatepark for tricks. Combos pay more!','If you get hurt, go to the hospital before your health runs out.','The hospital is on the left side of the city.'],topic:'skate'},
+ {k:'car',re:/car|drive|truck|bike|moto|motorcycle|crash|gas/,say:()=>['Buy cars at the dealership, then pick them up out front.','Crash too much and you\'ll need the garage. Drive careful!','The Rusty Pickup is cheap and gets you to town.','Gas runs out! Fill up at the Gas & Garage.'],topic:'car'},
+ {k:'city',re:/city|town|mall|museum|bank|hotel|mart|shop|store|restaurant|cook|burger|sushi/,say:()=>['Follow the road past the signs to get to the city.','Your Fish Shack turns fish into burgers and sushi. Don\'t burn them!','The museum pays you for every new kind of fish you donate.','The Grand Hotel is fancy. Expensive too!','The mall has clothes. I want the cowboy hat.'],topic:'city'},
+ {k:'gear',re:/rod|bait|reel|line|hook|lure|worm/,say:()=>['Better rods pull harder. Better bait gets more bites.','Build your own rod in the workshop. The golden hook is lucky!','Worms are great for beginners. Lures for big fish.'],topic:'gear'},
+ {k:'boat',re:/boat|wheel|sail|ocean|island|seaplane|submarine|sub|dive|lava/,say:()=>['Get to the wheel and press E. W to go, A and D to steer.','The ocean needs a permit and a bigger boat.','The submarine is wild! Press U in the ocean.','Islands have the coolest tropical fish. Take the seaplane!','Lava Lake? You need the barge. Bring sunscreen, haha.'],topic:'boat'},
+ {k:'favfish',re:/favorite fish|fav fish|best fish|biggest fish|favourite/,say:()=>['My favorite is the Golden Koi. So shiny!','Muskie. They fight like crazy.','Rainbow Trout! They look so cool.','The biggest I ever caught was a 30 kg catfish!']},
+ {k:'joke',re:/joke|funny|make me laugh/,say:()=>['Why are fish so smart? They live in schools!','What do you call a fish with no eyes? A fsh!','I tried to catch fog once. Mist.','Fish don\'t play basketball. Afraid of the net!','What did the ocean say to the beach? Nothing, it just waved.','Why did the crab never share? He was shellfish!','What kind of music do fish like? Something catchy!','How do fish get to school? On an octobus!'],topic:'joke'},
+ {k:'lol',re:/\b(lol|haha|lmao|xd|hehe|funny)\b/,say:()=>['Haha, right?','I crack myself up sometimes.','Glad you laughed!','Hehe, the fish didn\'t laugh though.']},
+ {k:'nice',re:/\b(cool|nice|awesome|great|wow|sick|amazing|epic)\b/,say:()=>['Right?!','I know, right?','Pretty awesome.','Thanks! You\'re pretty cool too.','Wow indeed!']},
+ {k:'thanks',re:/thank|thx|\bty\b/,say:()=>['No problem!','Anytime, friend!','Good luck out there!','You got it!','Happy to help!']},
+ {k:'yes',re:/^(yes|yeah|yep|yup|sure|ok|okay|k)\b/,say:()=>{const t=CHATMEM.asked;if(t==='catching')return['Nice! What did you catch?','Awesome! Was it big?','Sweet, keep it up!'];if(t==='mood')return['Good to hear!','Glad you\'re having fun!'];return['Cool!','Alright!','Sounds good!']}},
+ {k:'no',re:/^(no|nope|nah|not really)\b/,say:()=>{const t=CHATMEM.asked;if(t==='catching')return['Don\'t worry, the bite will pick up. Try a hot spot!','Change your bait, that helps me.','Same here honestly. Patience!'];return['Oh, okay.','Fair enough!','No worries.']}},
+ {k:'got',re:/i (caught|got|landed)|i have a|look at my/,say:()=>['Nice catch!','Whoa, show off! Haha, congrats!','That\'s a great one!','Lucky! I\'ve been out here all day.'],topic:'fishing'},
+ {k:'bye',re:/\b(bye|cya|see ya|goodbye|gtg|later)\b/,say:()=>[`See ya ${pName()}!`,'Bye! Tight lines!','Later! Don\'t let the big one get away.','Catch you later. Get it? Catch? Haha.']},
+ {k:'love',re:/i love you|ily|be my friend|friend/,say:()=>['Aw, you\'re a good fishing buddy!','Fishing buddies forever!','Haha, thanks! You\'re cool.']},
+ {k:'rude',re:/stupid|dumb|idiot|shut up|hate you|loser|noob/,say:()=>['Hey, be nice! We\'re all just fishing here.','Ouch. Let\'s keep it friendly!','The fish heard that. Now they\'re sad.']},
+ {k:'weather',re:/weather|rain|storm|sunny|night|dark|cold|snow|winter|season/,say:()=>[S.wx==='rain'||S.wx==='storm'?'This rain is great for fish, they love it!':'Nice weather today.','At night some rare fish come out.','In winter the lake freezes. Ice fishing time!','Storms make big waves. Hold on to your hat!']},
+];
+const FALLBACK=[w=>`Hmm, ${w}? Never thought about that. I mostly think about fish!`,w=>`${w}? Interesting! Want a fishing tip instead?`,()=>`Good question, ${pName()}! Ask me about spots, money, the city or bosses.`,()=>'Not sure, friend! Try the journal with J.',()=>'Huh! I don\'t know that one.',()=>'You know, I was just thinking about lunch.',w=>`I don't know much about ${w}, but I know where the bass are!`,()=>'Ha, you\'re funny. Anyway, caught anything?'];
+const STOP=new Set('the a an is are you your i me my we to of and or it in on at do does what how why who when where can could would should will be this that there they them have has was were for with about just like'.split(' '));
+function brainReply(txt,n){const l=txt.toLowerCase().replace(/[^a-z0-9'?! ]/g,' ').trim();
+ for(const r of BRAIN){if(r.re.test(l)){const lines=typeof r.say==='function'?r.say(n):r.say;CHATMEM.asked=r.ask||null;if(r.topic)CHATMEM.topic=r.topic;return freshLine('b_'+r.k,lines)}}
+ if(/^(why|how come)\b/.test(l)&&CHATMEM.topic){CHATMEM.asked=null;return freshLine('why',['Because that\'s just how fishing works!','Good question. Even the fish don\'t know.','Trust me, I\'ve learned the hard way.'])}
+ const w=l.split(/\s+/).filter(x=>x.length>3&&!STOP.has(x)).sort((a,b)=>b.length-a.length)[0]||'that';CHATMEM.asked=null;return freshLine('fb',FALLBACK.map(f=>f(w)))}
+function npcRule(txt){return brainReply(txt,CHATMEM.n||{name:'Fisher'})}
+function npcWhoFor(txt){const l=txt.toLowerCase(),pool=npcs.length&&!DRV.on?npcs:LANDPALS;const named=pool.find(n=>l.includes(n.name.toLowerCase().split(' ')[0].toLowerCase()));if(named)return named;
+ const others=pool.filter(n=>n!==CHATMEM.lastNpc);return(CHATMEM.lastNpc&&performance.now()-CHATMEM.t<25000&&Math.random()<.7&&pool.includes(CHATMEM.lastNpc))?CHATMEM.lastNpc:pick(others.length?others:pool)}
+/* ambient chatter without repeats */
+const AMB={lake:['Beautiful day out here.','Anyone seen the Kraken lately?','Lost my lure on a snag. Ugh.','The pike are sneaky today.','Bass are hitting near the lily pads.','My dog would love this weather.','Who parked a car on the dock? Haha.','I hear the city has a new gym.','Water\'s so clear today!','Note to self: buy more worms.','Did someone say tacos?','Just saw a heron steal a fish. Rude.','I need a bigger cooler.','My reel squeaks. Time for a new one.','The willows by the shore are so pretty.'],
+ ocean:['Swells are big today, hold on!','Saw a marlin jump out past the island.','Something huge is circling deep down…','Watch your line tension on the tuna.','Lighthouse is a good landmark if you get lost.','Seagulls keep eyeing my bait.','Salt water everywhere, my snacks are soggy.','Dolphins! Off to the left!'],
+ lava:['Is it just me or is it hot out here?','My hat almost caught fire.','Dragon Carp sighting near the spires!','Keep that barge away from the crater.','Ember Minnows everywhere today.','Pretty sure my bobber melted.'],
+ island:['Paradise! Look at that water.','A Sailfish just jumped over my boat!','I could fish here forever.','Watch out for the Tiger Shark around here.','Coconut break, brb.']};
+function npcTalk(){if(!npcs.length)return;let n=pick(npcs);if(n===CHATMEM.lastAmb&&npcs.length>1)n=pick(npcs.filter(o=>o!==n));CHATMEM.lastAmb=n;const r=Math.random(),hot=spots.filter(p=>p.hot),cold=spots.filter(p=>!p.hot);
+ if(r<.3&&hot.length){const c=coordStr(pick(hot).x,pick(hot).z);chat(n.name,freshLine('hot',[`Fish are biting at ${c}!`,`Good luck at ${c}, the bite is on.`,`Hot spot at ${c}, come quick!`,`Tons of fish on my sonar at ${c}.`,`Just pulled three fish out at ${c}!`]),n.col)}
+ else if(r<.45&&cold.length){const c=coordStr(pick(cold).x,pick(cold).z);chat(n.name,freshLine('cold',[`No luck at ${c}. Nothing biting.`,`Dead water at ${c}, I'm moving on.`,`Been sitting at ${c} forever. Zero bites.`]),n.col)}
+ else if(r<.6&&npcs.length>1){const o=pick(npcs.filter(x=>x!==n)),pair=freshLine('pair',[[`Hey ${o.name}, catch anything?`,'Just a boot so far, haha.'],[`${o.name}, want to race back to the dock?`,'You\'re on! Loser buys bait.'],[`Nice hat, ${o.name}!`,'Thanks! Got it at the mall.'],[`${o.name}, did you see that splash?`,'Yeah! Something big is down there.'],[`Lunch break, ${o.name}?`,'Not yet, the fish are biting!']]);chat(n.name,pair[0],n.col);setTimeout(()=>chat(o.name,pair[1],o.col),rnd(1800,3200))}
+ else{const tod=curTod();const pool=[...(AMB[S.area]||AMB.lake)];if(tod==='night')pool.push('Love fishing under the stars.','It\'s so quiet at night.');if(tod==='dusk')pool.push('Beautiful sunset tonight.');chat(n.name,freshLine('amb_'+S.area,pool),n.col)}}
+
 const LANDPALS=[{name:'Mayor Gill',col:'#ffd166'},{name:'Chef Rosa',col:'#ff9f6b'},{name:'Old Pete',col:'#9fd3ff'},{name:'Skye',col:'#b9f18c'}];
 let AIs=null,aiBusy=false,aiOff=false,aiTried=0;function aiInit(){if(AIs||aiTried>4)return;aiTried++;try{window.claude&&window.claude.use&&window.claude.use('sample').then(x=>{if(x)AIs=x}).catch(()=>{})}catch(e){}}setTimeout(aiInit,1500);setTimeout(aiInit,6000);
 function npcWho(){const pool=npcs.length&&!DRV.on?npcs:LANDPALS;return pick(pool)}
@@ -1249,25 +1295,8 @@ function npcCtx(){const hot=spots.filter(p=>p.hot);const where=DRV.on?(DRV.z>380
 const NPC_RULES=`You are a friendly NPC fisher in "Cast & Conquer", a family-friendly 3D fishing game. Many players are kids. Reply to the player's chat message in character in 1 or 2 short, casual sentences (max 30 words). Be kind, fun and helpful. Never use bad words, never talk about anything scary, romantic or grown-up, never ask for or share personal info (real names, age, address, school, photos, accounts). If the player asks for something unsafe or not for kids, kindly change the subject back to fishing. You are a game character, not a real person.
 Game help you can give: Hold click to cast, click when the bobber dips, hold click to reel and let go when the tension bar is red. E at the wheel drives the boat (W/S throttle, A/D steer). B opens the shop (rods, bait, boats, permits, cars, submarine). J journal, F summons a boss after catching enough fish, G traps, V dive and spearfish in the ocean, U submarine in the ocean, L boat race, P camera view. Walk or drive up the road from the dock to the city: buy the Fish Shack restaurant, the Bait & Fish Mart, the tackle shop, a house and the Grand Hotel; cook fish with skill games; buy cars, seasonings, clothes; bank, museum. Fish go in your cooler, then to your restaurant fridge. Areas: Sunset Lake, Open Ocean (permit + cabin boat), Lava Lake (permit + barge), Tropic Islands by seaplane.`;
 function npcSay(n,r,delay){setTimeout(()=>chat(n.name,r,n.col),delay)}
-function npcRule(txt){const l=txt.toLowerCase();
- if(/where|spot|bite|biting|luck|fish here|catch/.test(l)&&!DRV.on){const hot=spots.filter(p=>p.hot),p=hot.length?pick(hot):null;return p?`Try ${coordStr(p.x,p.z)}. That's where they're biting!`:'Spots move around. Watch the chat, someone always finds them!'}
- if(/\b(hi|hello|hey|sup|yo|howdy|hiya)\b/.test(l))return pick(['Hey there! Tight lines.','Howdy! Catching anything?','Yo! Welcome to the water.','Hi friend! Nice day for fishing.']);
- if(/how are you|how r u|hru|wyd|what are you doing/.test(l))return pick(['Doing great! Just waiting for a big bite.','Pretty good! Caught a bass earlier.','Chilling on the water. You?']);
- if(/boss|kraken|megalodon|serpent|monster|squid|shark/.test(l))return `Catch ${BOSS[bossKey()].need} fish here, then press F to call ${BOSS[bossKey()].name}. Bring a strong rod!`;
- if(/permit|ocean|lava|island|seaplane/.test(l))return 'Permits are in the shop. Press B! Ocean needs a cabin boat, lava needs the barge, islands need the seaplane at the harbor.';
- if(/money|coin|rich|cash|earn/.test(l))return pick(['Sell big fish, or cook them at your restaurant. Restaurants make the most coins!','Catch rare fish and do the daily challenge. Trust me.','Hire staff at your shops so they earn money while you fish.']);
- if(/restaurant|shack|cook|burger|sushi/.test(l))return 'Bring fish in your cooler to your Fish Shack in the city, put them in the fridge, then cook. Don\'t burn them!';
- if(/car|drive|truck|bike|moto/.test(l))return 'Cars are in the shop (B). Walk to the dock road and press E by your car to drive to the city.';
- if(/city|town|mart|store|shop/.test(l))return 'Follow the road from the dock, past the signs. The city has the restaurant, mart, bank, museum and more.';
- if(/boat|wheel|move|stuck|drive the boat/.test(l))return 'Walk to the wheel, press E, then hold W to go. A and D steer!';
- if(/rod|bait|reel|line/.test(l))return 'Better rods pull harder and better bait gets more bites. Check the shop with B.';
- if(/joke|funny|lol|haha/.test(l))return pick(['Why are fish so smart? They live in schools!','What do you call a fish with no eyes? A fsh!','I tried to catch fog once. Mist.','Fish don\'t play basketball. Afraid of the net!']);
- if(/thank|thx|ty\b/.test(l))return pick(['No problem!','Anytime, friend!','Good luck out there!']);
- if(/who are you|your name|ur name/.test(l))return 'Just a fisher who loves this lake!';
- if(/\?$/.test(l))return pick(['Hmm, good question! Ask me about spots, bosses, money or the city.','Not sure! Try the journal with J.','Beats me, friend. Maybe check the shop?']);
- return pick(['Ha, nice.','Good luck out there!','Same here, friend.','The water looks great today.','Cool! Catch anything big?','Haha, true.'])}
 const npcHist=[];
-function npcReply(txt,bad){aiInit();const n=npcWho();if(!n)return;
+function npcReply(txt,bad){aiInit();const n=npcWhoFor(txt);if(!n)return;CHATMEM.n=n;CHATMEM.lastNpc=n;CHATMEM.t=performance.now();
  if(bad){npcSay(n,pick(['Whoa, keep it friendly out here!','Language! The fish can hear you.','Let\'s keep the chat clean, friend.']),rnd(700,1500));return}
  npcHist.push({role:'user',content:txt.slice(0,200)});while(npcHist.length>8)npcHist.shift();
  if(AIs&&!aiOff&&!aiBusy){aiBusy=true;const typing={name:n.name,text:'is typing…',col:n.col,t:performance.now()};chatLog.push(typing);renderChat();
@@ -1399,7 +1428,7 @@ function scatter(N,rmin,rmax,ok,s0,s1,sink=.15,tilt=0){const out=[];N=Math.round
 function shoreline(N,off0,off1,s0,s1,sink){const out=[];for(let i=0;i<N;i++){const a=rnd(0,6.283);let r=168;for(;r<300;r+=.5)if(th(Math.cos(a)*r,Math.sin(a)*r)>-.4)break;r+=rnd(off0,off1);
   const x=Math.cos(a)*r,z=Math.sin(a)*r;if(restAvoid(x,z))continue;out.push(natMat(x,th(x,z)-sink,z,rnd(s0,s1),.25))}return out}
 const pickSplit=(list,n)=>{const parts=Array.from({length:n},()=>[]);list.forEach((m,i)=>parts[i%n].push(m));return parts};
-const NAT_FILES=['dt_Building_Large_2','dt_Building_Medium_2_001','dt_Building_Small_1','sn_MapleTree_1','sn_MapleTree_3','sn_BirchTree_1','sn_BirchTree_3','sn_Bush_Large_Flowers','sn_Bush_Small_Flowers','sn_Flower_1_Clump','sn_Flower_2_Clump','sn_Flower_5_Clump','sn_Grass_Large','sn_Grass_Small','un_Willow_1','un_Willow_3','un_Willow_Autumn_1','un_CommonTree_Autumn_1','un_CommonTree_Autumn_3','un_Rock_Moss_1','un_Rock_Moss_3','un_Rock_Moss_5','un_TreeStump_Moss','un_WoodLog_Moss','un_BushBerries_1','un_Lilypad','ts_Tree_1','ts_Tree_5','ship_Boat','ship_BoatWSail','ship_Lifeboat','sv_Tent','sv_Bonfire','sv_WoodLog','sv_Backpack','sv_WoodenTorch_Fire','CommonTree_2','CommonTree_4','Pine_2','Pine_4','Grass_Common_Short','Grass_Wispy_Tall','Plant_7','Plant_7_Big','Flower_3_Single','Flower_4_Single','Clover_2','Mushroom_Laetiporus','Pebble_Round_3','Pebble_Square_2','Pebble_Square_4','CommonTree_1','CommonTree_3','CommonTree_5','Pine_1','Pine_3','Pine_5','DeadTree_1','DeadTree_3','Bush_Common','Bush_Common_Flowers','Fern_1','Flower_3_Group','Flower_4_Group','Grass_Common_Tall','Grass_Wispy_Short','Rock_Medium_1','Rock_Medium_2','Rock_Medium_3','Plant_1_Big','Mushroom_Common','Pebble_Round_1','Clover_1'];
+const NAT_FILES=['dt_Building_Large_2','dt_Building_Medium_2_001','dt_Building_Small_1','sn_MapleTree_1','sn_MapleTree_3','sn_BirchTree_1','sn_BirchTree_3','sn_Bush_Large_Flowers','sn_Bush_Small_Flowers','sn_Flower_1_Clump','sn_Flower_2_Clump','sn_Flower_5_Clump','sn_Grass_Large','sn_Grass_Small','un_Willow_1','un_Willow_3','un_Willow_Autumn_1','un_Rock_Moss_1','un_Rock_Moss_3','un_Rock_Moss_5','un_TreeStump_Moss','un_WoodLog_Moss','un_BushBerries_1','un_Lilypad','ship_Boat','ship_BoatWSail','ship_Lifeboat','sv_Tent','sv_Bonfire','sv_WoodLog','sv_Backpack','sv_WoodenTorch_Fire','CommonTree_2','CommonTree_4','Pine_2','Pine_4','Grass_Common_Short','Grass_Wispy_Tall','Plant_7','Plant_7_Big','Flower_3_Single','Flower_4_Single','Clover_2','Mushroom_Laetiporus','Pebble_Round_3','Pebble_Square_2','Pebble_Square_4','CommonTree_1','CommonTree_3','CommonTree_5','Pine_1','Pine_3','Pine_5','DeadTree_1','DeadTree_3','Bush_Common','Bush_Common_Flowers','Fern_1','Flower_3_Group','Flower_4_Group','Grass_Common_Tall','Grass_Wispy_Short','Rock_Medium_1','Rock_Medium_2','Rock_Medium_3','Plant_1_Big','Mushroom_Common','Pebble_Round_1','Clover_1'];
 const natReady=Promise.all(NAT_FILES.map(n=>loadGLB(`models/nature/${n}.glb`).then(r=>{if(r)NATK[n]=r}))).then(()=>{
  if(Object.keys(NATK).length<10)return false;
  const D=NDENS,land=(lo,hi)=>y=>y>lo&&y<hi;
@@ -1474,12 +1503,27 @@ function setCharLook(c,L){const B=CH.body[c.k],sk=CSKIN[L.skin]||CSKIN[0],u=c.ma
  const hn=HAIRS[L.hair||0],short=hn==='Hair_Buzzed'||hn==='Hair_BuzzedFemale';
  if(hn&&CH.hair[hn]&&(!L.hat||short)){const src=CH.hair[hn],h=new THREE.Mesh(src.geometry,src.material.clone());h.material.color.set(hc);h.castShadow=true;headAttach(c,h,HAIR_SRC[hn]);c.hair=h}
  if(L.beard&&CH.hair.Hair_Beard&&c.k==='m'){const src=CH.hair.Hair_Beard,h=new THREE.Mesh(src.geometry,src.material.clone());h.material.color.set(hc);headAttach(c,h,'m');c.beard=h}
- const hat=makeHat3(L,c.k);if(hat){headAttach(c,hat,null);c.hat=hat}try{applyBuild(c,L===S.look?(S.fit??-1):0)}catch(e){}}
+ const hat=makeHat3(L,c.k);if(hat){headAttach(c,hat,null);c.hat=hat}try{applyBuild(c,L===S.look?Math.max(0,S.fit??0):0)}catch(e){}}
+function shellMat(u,kind){const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:kind===2?.55:.93});const INF=[.013,.009,.007][kind];
+ m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,u);
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vBindP;').replace('#include <begin_vertex>',`#include <begin_vertex>
+vBindP=position;transformed+=normal*${INF.toFixed(3)};`);
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vBindP;uniform vec3 cShirt;uniform vec3 cPants;uniform vec3 cShoes;uniform vec4 cZone;uniform float cSleeve;')
+   .replace('#include <color_fragment>',`#include <color_fragment>
+  {float ax=abs(vBindP.x),y=vBindP.y,top=mix(cZone.z,cZone.w,smoothstep(.07,.17,ax));float hem=1.;
+   float fab=.92+.08*fract(sin(dot(floor(vBindP.xy*300.),vec2(12.9898,78.233)))*43758.55);
+   float fold=1.-.07*smoothstep(.4,1.,sin(vBindP.y*70.+sin(vBindP.x*55.)*2.5));
+   ${kind===0?`float lo=cZone.y-.055;if(y<lo||y>top+.004||ax>cSleeve)discard;hem-=.22*(1.-smoothstep(0.,.016,y-lo));hem-=.2*(1.-smoothstep(0.,.014,cSleeve-ax));hem-=.18*(1.-smoothstep(0.,.01,top-y));diffuseColor.rgb=cShirt*fab*fold*hem;`
+   :kind===1?`if(y<cZone.x+.012||y>cZone.y+.012||ax>.3)discard;hem-=.2*(1.-smoothstep(0.,.014,y-cZone.x-.012));hem-=.25*(1.-smoothstep(0.,.008,cZone.y+.012-y));diffuseColor.rgb=cPants*fab*fold*hem;`
+   :`if(y>cZone.x+.018||ax>.3)discard;hem-=.3*(1.-smoothstep(0.,.006,cZone.x+.018-y));diffuseColor.rgb=cShoes*hem;`}}`)};
+ m.customProgramCacheKey=()=>'clothshell'+kind;return m}
+function addShells(c,bm){if(!bm||!bm.isSkinnedMesh)return;const u=c.mats.body.userData.u;c.shells=[];
+ for(let k=0;k<3;k++){const sh=new THREE.SkinnedMesh(bm.geometry,shellMat(u,k));sh.bind(bm.skeleton,bm.bindMatrix);sh.position.copy(bm.position);sh.quaternion.copy(bm.quaternion);sh.scale.copy(bm.scale);sh.castShadow=true;sh.frustumCulled=false;bm.parent.add(sh);c.shells.push(sh)}}
 function makeChar(L){const k=L.body?'f':'m',B=CH.body[k],root=SkeletonUtils.clone(B.scene);
  const c={root,k,mixer:new THREE.AnimationMixer(root),act:null,cur:'',next:null,t:0,bones:{},mats:{},hair:null,beard:null,hat:null};
  root.traverse(o=>{if(o.isBone)c.bones[o.name]=o;if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;const n=o.material.name||'';
-  if(n.includes('Superhero')){o.material=clothMat(o.material,k);c.mats.body=o.material}else if(n.includes('Hair')){o.material=o.material.clone();c.mats.brow=o.material}}});
- setCharLook(c,L);charPlay(c,'Idle_Loop',0);return c}
+  if(n.includes('Superhero')){o.material=clothMat(o.material,k);c.mats.body=o.material;c.bodyMesh=o}else if(n.includes('Hair')){o.material=o.material.clone();c.mats.brow=o.material}}});
+ try{addShells(c,c.bodyMesh)}catch(e){}setCharLook(c,L);charPlay(c,'Idle_Loop',0);return c}
 function charPlay(c,name,fade=.25,ts=1,once=false){const clip=CH.clips[name];if(!clip)return;if(c.cur===name&&!once){if(c.act)c.act.timeScale=ts;return}
  const a=c.mixer.clipAction(clip);a.reset();a.timeScale=ts;a.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat,Infinity);a.clampWhenFinished=once;a.setEffectiveWeight(1);a.play();
  if(c.act&&c.act!==a&&fade>0)a.crossFadeFrom(c.act,fade,false);else if(c.act&&c.act!==a)c.act.stop();c.act=a;c.cur=name;c.t=0;c.next=null}
@@ -2003,7 +2047,7 @@ const FAC={office:new THREE.MeshStandardMaterial({map:TX.office,roughness:.42,me
  pave:new THREE.MeshStandardMaterial({map:TX.pave,roughness:.92}),asphalt:new THREE.MeshStandardMaterial({map:TX.asphalt,roughness:.88}),road:new THREE.MeshStandardMaterial({map:TX.road,roughness:.85}),
  warm:new THREE.MeshStandardMaterial({color:0xffe3b0,emissive:0xffc070,emissiveIntensity:1.6}),white:new THREE.MeshStandardMaterial({color:0xece8e0,roughness:.7})};
 /* a box whose texture tiles by its real size (10.5 m per tile on walls) */
-function uvBox(w,h,d,tile=10.5,topTile){const geo=new THREE.BoxGeometry(w,h,d),uv=geo.attributes.uv,fw=[d,d,w,w,w,w],fh=[h,h,d,d,h,h];
+function uvBox(w,h,d,tile=10.5,topTile){const geo=new THREE.BoxGeometry(w,h,d);geo.userData.box=[w,h,d];const uv=geo.attributes.uv,fw=[d,d,w,w,w,w],fh=[h,h,d,d,h,h];
  for(let f=0;f<6;f++){const tt=(f===2||f===3)&&topTile?topTile:tile;for(let i=0;i<4;i++){const k=f*4+i;uv.setXY(k,uv.getX(k)*fw[f]/tt,uv.getY(k)*fh[f]/tt)}}return geo}
 const CY=CITY.h;
 function cmesh(geo,mat,x,y,z,g=cityG,shadow=true){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=shadow;m.receiveShadow=true;g.add(m);return m}
@@ -2163,7 +2207,7 @@ function enterLand(x,z,face,quiet){if(g.mode==='reel'){say('Land this fish first
  DRV.on=true;DRV.mode='walk';DRV.x=x;DRV.z=z;DRV.y=walkY(x,z);DRV.v=0;DRV.snap=true;yaw=face;pitch=-.04;scene.attach(camera);camera.rotation.order='YXZ';
  $('#cross').style.display='none';$('#dhud').hidden=false;cityLabels();if(DRV.drv)DRV.drv.root.visible=false;if(!quiet)say('You\'re on the dock. Follow the signs: the city is up the road!',3.5)}
 function enterDrive(){enterLand(DOCK.x,DOCK.z0+7,Math.PI)}
-function getInCar(){if((S.carDmg||0)>=100&&DRV.car&&!DRV.car.K.two){say('🚗💥 Your car is wrecked. Fix it at the Gas & Garage in the city',3.5);return}if(S.hurt!=null){say('🤕 You are too hurt to ride or drive. Walk to the 🏥 Hospital in the city',3.5);return}if(!DRV.car){if(S.car>=0)carRebuild();if(!DRV.car)return}const p=DRV.park;DRV.mode='car';DRV.x=p.x;DRV.z=p.z;DRV.yaw=p.yaw;DRV.v=0;DRV.snap=true;yaw=0;pitch=-.12;camera.rotation.order='XYZ';
+function getInCar(){DRV.vdir=null;if((S.carDmg||0)>=100&&DRV.car&&!DRV.car.K.two){say('🚗💥 Your car is wrecked. Fix it at the Gas & Garage in the city',3.5);return}if(S.hurt!=null){say('🤕 You are too hurt to ride or drive. Walk to the 🏥 Hospital in the city',3.5);return}if(!DRV.car){if(S.car>=0)carRebuild();if(!DRV.car)return}const p=DRV.park;DRV.mode='car';DRV.x=p.x;DRV.z=p.z;DRV.yaw=p.yaw;DRV.v=0;DRV.snap=true;yaw=0;pitch=-.12;camera.rotation.order='XYZ';
  if(DRV.wc)DRV.wc.root.visible=false;if(DRV.drv)DRV.drv.root.visible=S.view!=='first';say('Drive with W A S D · Space brakes · E to get out',3)}
 function getOutCar(){const cy=DRV.yaw;DRV.park={x:DRV.x,z:DRV.z,yaw:cy};S.park={...DRV.park};DRV.v=0;const rx=Math.cos(cy),rz=-Math.sin(cy);let ox=DRV.x+rx*2.2,oz=DRV.z+rz*2.2;
  if(!canWalk(ox,oz)){ox=DRV.x-rx*2.2;oz=DRV.z-rz*2.2}if(!canWalk(ox,oz)){ox=DRV.x-Math.sin(cy)*4;oz=DRV.z-Math.cos(cy)*4}
@@ -2201,8 +2245,12 @@ function driveUpdate(dt,ui){if(DRV.mode==='walk'){walkUpdate(dt,ui);return}if(!D
  if(up){if(DRV.v<0)DRV.v+=C.acc*2.5*dt;else DRV.v+=ACC*Math.max(.12,1-DRV.v/top)*dt}else if(dn){if(DRV.v>.3)DRV.v-=C.acc*2.6*dt;else DRV.v=Math.max(-9,DRV.v-C.acc*.7*dt)}else DRV.v*=Math.exp(-dt*(paved?.25:.9));
  if(hb)DRV.v*=Math.exp(-dt*3);if(DRV.v>top)DRV.v=lerp(DRV.v,top,1-Math.exp(-dt*1.5));if(Math.abs(DRV.v)<.05&&!up&&!dn)DRV.v=0;
  const st=ui?0:((keys.KeyA||keys.ArrowLeft)?1:0)-((keys.KeyD||keys.ArrowRight)?1:0);DRV.steer=lerp(DRV.steer,st,1-Math.exp(-dt*7));const av=Math.abs(DRV.v);
- DRV.yaw+=DRV.steer*Math.sign(DRV.v)*Math.min(1,av/3)*(1.9/(1+av*.045))*(hb?1.4:1)*(1+.2*U.grip)*dt;
- const fx=Math.sin(DRV.yaw),fz=Math.cos(DRV.yaw),nx=DRV.x+fx*DRV.v*dt,nz=DRV.z+fz*DRV.v*dt;
+ DRV.yaw+=DRV.steer*Math.sign(DRV.v)*Math.min(1,av/3)*(1.9/(1+av*.045))*(hb?1.55:1)*(1+.2*U.grip)*dt;
+ if(DRV.vdir==null||!isFinite(DRV.vdir))DRV.vdir=DRV.yaw;{const two=K.two,grip=(paved?1:.6)*(1+.15*U.grip);let rate=two?14:9*grip;if(!two){if(hb&&av>5)rate=1.1;else if(av>top*.82&&Math.abs(DRV.steer)>.75)rate*=.35}
+  const dd=Math.atan2(Math.sin(DRV.yaw-DRV.vdir),Math.cos(DRV.yaw-DRV.vdir));DRV.vdir+=dd*(1-Math.exp(-dt*rate));DRV.slip=dd;DRV.v*=Math.exp(-dt*Math.abs(dd)*.7);
+  if(!two&&Math.abs(dd)>.28&&av>7){DRV.driftT=(DRV.driftT||0)+dt;DRV.driftS=(DRV.driftS||0)+av*Math.abs(dd)*dt*3;if(DRV.driftT>.5&&Math.random()<dt*3)say(`🔥 DRIFT ${Math.round(DRV.driftS)}`,.6)}
+  else if(DRV.driftT){if(DRV.driftT>1){const sc=Math.round(DRV.driftS);S.nitro=Math.min(100,(S.nitro||0)+sc*.4);S.coins+=Math.round(sc/10);say(`🔥 Drift ${sc}! +${Math.round(sc/10)} coins`+(U.nitro?' · nitro refilled a bit':''),1.8);renderUI()}DRV.driftT=0;DRV.driftS=0}}
+ const fx=Math.sin(DRV.vdir),fz=Math.cos(DRV.vdir),nx=DRV.x+fx*DRV.v*dt,nz=DRV.z+fz*DRV.v*dt;
  if(canDrive(nx,nz)&&!CHASE.some(o=>Math.hypot(nx-o.x,nz-o.z)<2.6)){DRV.x=nx;DRV.z=nz}else if(canDrive(nx,DRV.z)){DRV.x=nx;DRV.v*=Math.exp(-dt*3)}else if(canDrive(DRV.x,nz)){DRV.z=nz;DRV.v*=Math.exp(-dt*3)}else carCrash(av,nx,nz)
  DRV.thud-=dt;S.fuel=Math.max(0,S.fuel-Math.abs(DRV.v)*dt*.03*(K.nofuel?0:1));S.nitro=nit?Math.max(0,S.nitro-30*dt):Math.min(100*U.nitro,S.nitro+5*dt);if(S.fuel<=0&&!DRV.empty){DRV.empty=1;toast('⛽ Out of gas!','Crawl to the Gas & Garage in the city, or walk','#ff8a7a')}else if(S.fuel>0)DRV.empty=0;$('#dfuel').style.width=(S.fuel/fuelMax()*100)+'%';$('#dnit').parentElement.style.display=U.nitro?'':'none';$('#dnit').style.width=(U.nitro?S.nitro/(100*U.nitro)*100:0)+'%';const L=K.wb/2,rx=fz,rz=-fx,hF=surfY(DRV.x+fx*L,DRV.z+fz*L),hB=surfY(DRV.x-fx*L,DRV.z-fz*L),hR=surfY(DRV.x+rx*.9,DRV.z+rz*.9),hL=surfY(DRV.x-rx*.9,DRV.z-rz*.9);
  const gy=(hF+hB+hR+hL)/4;DRV.y=DRV.snap?gy:lerp(DRV.y,gy,1-Math.exp(-dt*14));cg.position.set(DRV.x,DRV.y,DRV.z);DRV.acc=lerp(DRV.acc||0,(up?-1:dn&&DRV.v>0?1:0)*.025,1-Math.exp(-dt*4));
@@ -2219,7 +2267,7 @@ function driveUpdate(dt,ui){if(DRV.mode==='walk'){walkUpdate(dt,ui);return}if(!D
  let near=null;for(const s of SPOTS){const d=Math.hypot(DRV.x-s.x,DRV.z-s.z);s.ring.material.opacity=.55+.35*Math.sin(t*4);s.lbl.visible=d<(s.vis||70);if(d<4.2&&av<7&&s.id!=='boat')near=s}DRV.near=near;
  const kmh=Math.round(av*3.6);$('#dspd').textContent=kmh;$('#dtip').textContent=(S.job?`${JOBS[S.job.type].em} ${S.job.i+1}/${S.job.steps.length} · ${Math.ceil(S.job.left)}s · `:'')+(RACE.on?`🏁 ${RACE.cp}/${RACE.cps.length} · ${RACE.t.toFixed(1)}s · `:'')+(S.deliv?(Math.hypot(DRV.x-S.deliv.x,DRV.z-S.deliv.z)<4.5?'📦 Press E to deliver! · ':`📦 ${Math.ceil(S.deliv.left)}s · `):'')+(S.cooler.length?`🧊 ${S.cooler.length} fish in your cooler · `:'')+(near?`Press E: ${near.name}`:av<2?'Press E to get out':inCity(DRV.x,DRV.z)?'Drive onto a glowing circle and press E':DRV.z<CITY.z0?'Follow the road to the city':'');
  pedsTick(dt)}
-function spotAct(s){if(s.id==='hospital'){cmodal('hospital');return}{const gm=GYM_M.find(m=>m.id===s.id);if(gm){gymStart(gm);return}}if(s.id==='jail'){say(S.wanted?'🚔 Turning yourself in…':'👮 The police say: stay out of trouble!',2.5);if(S.wanted){busted()}return}if(s.id==='gym'){cmodal('gym');return}if(ex3Spot(s))return;if(ex2Spot(s))return;if(s.id==='boat')exitDrive();else if(s.id==='dealer'){openPanel('shop');setTimeout(()=>{const e=$('#cars');if(e)e.scrollIntoView({block:'start'})},60)}
+function spotAct(s){if(s.id==='bank'&&!s._cut&&CH.ok){s._cut=1;cutPlay('bank',2.6,()=>{s._cut=2;spotAct(s)});return}if(s._cut===2)s._cut=0;if(DRV.mode==='walk'&&CH.ok&&!NOANIM.test(s.id)&&!s._anim){const v=S.view;S.view='third';DRV.animOv={name:'Interact',t:.9};s._anim=1;setTimeout(()=>{S.view=v;s._anim=0;spotAct(s)},850);return}if(s.id==='hospital'){cmodal('hospital');return}{const gm=GYM_M.find(m=>m.id===s.id);if(gm){gymStart(gm);return}}if(s.id==='jail'){say(S.wanted?'🚔 Turning yourself in…':'👮 The police say: stay out of trouble!',2.5);if(S.wanted){busted()}return}if(s.id==='gym'){cmodal('gym');return}if(ex3Spot(s))return;if(ex2Spot(s))return;if(s.id==='boat')exitDrive();else if(s.id==='dealer'){openPanel('shop');setTimeout(()=>{const e=$('#cars');if(e)e.scrollIntoView({block:'start'})},60)}
  else if(s.id==='spice')cmodal('spice');else if(s.id==='gas')cmodal('gas');else if(s.id==='rival'){const r=rivalK();toast("🦀 Captain Crab's ★"+S.rival.stars.toFixed(1),r.mine?`Your best Fish Shack: ★${r.mine.toFixed(1)}. ${r.mine>S.rival.stars?'You are winning!':'Cook better to win customers back'}`:'Open a Fish Shack to compete','#ff9a7a')}else if(LOCS[s.id]){if(bzOpen(s.id))bizEnter(s.id);else cmodal('buy:'+s.id)}}
 function driveAction(){if(S.job&&S.job.steps[S.job.i]&&Math.hypot(DRV.x-S.job.steps[S.job.i].x,DRV.z-S.job.steps[S.job.i].z)<4.5){jobArrive();return}if(S.deliv&&Math.hypot(DRV.x-S.deliv.x,DRV.z-S.deliv.z)<4.5){delivArrive();return}const s=DRV.near;
  if(DRV.mode==='walk'){if(s){spotAct(s);return}if(DRV.nearCar){getInCar();return}if(S.car<0&&onPaved(DRV.x,DRV.z)&&DRV.z<ROAD.z0+40){say('No car yet. Buy one in the shop (B), or just walk!',2.5);return}say('Walk onto a glowing circle, then press E',2);return}
@@ -2941,13 +2989,13 @@ const HOSP={x:-99,z:535,t:0,max:0,out:false};
  signMesh('HOSPITAL',9,1.4,fx+.45,CY+hh-1.6,hz+2.5,Math.PI/2);addSpot({id:'hospital',name:'🏥 Hospital',x:HOSP.x,z:HOSP.z})}
 {const c=CARS.find(c=>c.kind==='skate');if(c){c.cost=60;c.txt='Cheap and fun, but if you fall you get hurt and need the hospital!'}}
 const hpEl=document.createElement('span');hpEl.className='chip';hpEl.id='hpchip';hpEl.hidden=true;$('#coords').before(hpEl);
-const hosOv=document.createElement('div');hosOv.id='hospov';hosOv.hidden=true;hosOv.style.cssText='position:fixed;inset:0;z-index:40;align-items:center;justify-content:center;flex-direction:column;background:rgba(235,245,250,.88);color:#16323a;font:400 46px Lilita One,sans-serif;pointer-events:none;text-align:center';document.body.appendChild(hosOv);
+const hosOv=document.createElement('div');hosOv.id='hospov';hosOv.hidden=true;hosOv.style.cssText='position:fixed;inset:0;z-index:40;align-items:center;justify-content:flex-end;padding-bottom:70px;flex-direction:column;background:linear-gradient(transparent 60%,rgba(0,0,0,.55));color:#fff;text-shadow:0 3px 10px #000;font:400 46px Lilita One,sans-serif;pointer-events:none;text-align:center';document.body.appendChild(hosOv);
 let skLastV=0,skLastYaw=0,hurtWarn=0;
 function skateFall(){DRV.v=0;getOutCar();DRV.animOv={name:'Hit_Chest',t:1.3};const was=S.hurt;S.hurt=Math.max(5,(was??rnd(80,90))-(was!=null?rnd(12,22):0));
  say('💥 You fell off your skateboard and got hurt! Go to the 🏥 Hospital in the city',5);toast('💥 Ouch! You fell',`❤️ Health ${Math.round(S.hurt)} · you walk slowly until you heal`);try{sfx('splash')}catch(e){}save()}
 function hospBill(){return S.hurt==null?0:Math.round(60+(100-S.hurt)*2.5)}
 function hospStart(bill,secs,msg){const paid=Math.min(S.coins,bill);S.coins-=paid;HOSP.t=HOSP.max=secs;HOSP.msg=msg;HOSP.paid=paid;
- if(DRV.mode==='car')getOutCar();DRV.x=HOSP.x;DRV.z=HOSP.z;DRV.snap=true;DRV.v=0;hosOv.hidden=false;renderUI();save()}
+ if(DRV.mode==='car')getOutCar();DRV.x=HOSP.x;DRV.z=HOSP.z;DRV.snap=true;DRV.v=0;hosOv.hidden=false;cutPlay('hospital',secs+.5);renderUI();save()}
 function hospModal(){if(S.hurt==null)return `<h2>🏥 Hospital</h2><p class="mnote">You're healthy! Come back if you get hurt (like falling off your skateboard).</p>`;
  const b=hospBill(),secs=Math.round(10+(100-S.hurt)*.2);return `<h2>🏥 Hospital</h2><p class="mnote">❤️ Your health is ${Math.round(S.hurt)}. The doctor can fix you up, but it costs money and takes time.</p>`+
  rcard('🩹','Get treated',`Bill: ${fmt(b)} coins · about ${secs} seconds to heal`+(S.coins<b?' · you will pay all you have':''),'<button data-heal="1">Get treated</button>')}
@@ -2958,8 +3006,7 @@ function ex4Tick(dt){if(JMP.h>0){JMP.v-=20*dt;JMP.h+=JMP.v*dt;if(JMP.h<=0){JMP.h
  if(HOSP.t>0){HOSP.t-=dt;DRV.x=HOSP.x;DRV.z=HOSP.z;DRV.v=0;hosOv.innerHTML=`${HOSP.msg}<div style="font-size:26px;margin-top:10px;font-family:Nunito,sans-serif;font-weight:800">${Math.ceil(HOSP.t)} seconds left · paid ${fmt(HOSP.paid)} coins</div>`;
   if(HOSP.t<=0){hosOv.hidden=true;S.hurt=null;toast('🏥 All better!','You are fully healed');say('You feel great again!',3);save()}}
  if(DRV.on&&DRV.mode==='car'&&DRV.car&&DRV.car.K===CARK.skate&&!BZ.on){const v=Math.abs(DRV.v),yr=Math.abs(Math.atan2(Math.sin(DRV.yaw-skLastYaw),Math.cos(DRV.yaw-skLastYaw)))/Math.max(dt,.001);
-  let risk=v>5.5?(v-5.5)*.07:0;if(yr>1.7&&v>4)risk+=.9;
-  if(skLastV>4.5&&v<skLastV-2.5)skateFall();else if(Math.random()<risk*dt)skateFall();skLastV=v;skLastYaw=DRV.yaw}else{skLastV=0;skLastYaw=DRV.yaw}
+  if(skLastV>6&&v<skLastV-3.5&&!TRK.on)skateFall();skLastV=v;skLastYaw=DRV.yaw}else{skLastV=0;skLastYaw=DRV.yaw}
  if(S.hurt!=null){hpEl.hidden=false;hpEl.textContent=`❤️ ${Math.max(0,Math.ceil(S.hurt))}`;hpEl.style.background=S.hurt<25?(Math.sin(t*8)>0?'#a01818':'#5a1010'):'#7a2020';
   if(DRV.on&&HOSP.t<=0&&!BZ.on){S.hurt-=dt*.3;if(S.hurt<25&&hurtWarn<=0){hurtWarn=40;say('❤️ Your health is low! Get to the 🏥 Hospital fast',4)}hurtWarn-=dt;
    if(S.hurt<=0){S.hurt=1;toast('😵 You passed out!','You woke up in the hospital');DRV.animOv={name:'Death01',t:2};hospStart(400,30,'😵 You passed out… recovering')}}}
@@ -2978,12 +3025,13 @@ const SKP={x:110,z:455,w:24,d:22};
  const lb=txtSprite([{t:'🛹 SKATEPARK'},{t:'Skate in here and press Q for tricks',c:'#ffd166',f:"400 30px 'Lilita One',sans-serif"}],512,150);lb.position.set(SKP.x-SKP.w/2-1,CY+5,SKP.z);lb.scale.multiplyScalar(1.4);cityG.add(lb)}
 const inSkp=(x,z)=>Math.abs(x-SKP.x)<SKP.w/2&&Math.abs(z-SKP.z)<SKP.d/2;
 let trickT=0,trickCombo=0;const TRICKS=['Ollie','Kickflip','Heelflip','Shove-it','Grind','360 Flip','Pop Shove-it','Manual','Boardslide','Tre Flip'];
-addEventListener('keydown',e=>{if(e.code!=='KeyQ'||chatOpen||cmodalOpen||panelOpen)return;if(!(DRV.on&&DRV.mode==='car'&&DRV.car&&DRV.car.K===CARK.skate))return;
- if(!inSkp(DRV.x,DRV.z)){say('Do tricks at the 🛹 Skatepark in the city',2);return}if(trickT>0)return;trickT=.9;
- if(Math.abs(DRV.v)<1.5){say('Roll a little faster to do a trick!',1.6);return}
- const fail=.12+trickCombo*.03;if(Math.random()<fail){trickCombo=0;skateFall();return}
- trickCombo++;const name=pick(TRICKS),pay=Math.round(rnd(4,10)*(1+trickCombo*.25));S.coins+=pay;try{addXP(3)}catch(e){}say(`🛹 ${name}! +${pay} coins`+(trickCombo>1?` · combo x${trickCombo}`:''),1.6);DRV.hop=.5;renderUI()});
-function skpTick(dt){if(trickT>0)trickT-=dt;if(DRV.hop>0&&DRV.car){DRV.hop-=dt;DRV.car.g.position.y+=Math.sin((.5-DRV.hop)/.5*Math.PI)*.6;DRV.car.g.rotation.z=(.5-DRV.hop)/.5*6.283}else if(DRV.car&&DRV.car.K===CARK.skate&&DRV.mode==='car')DRV.car.g.rotation.z=0;if(!(DRV.on&&DRV.mode==='car'&&inSkp(DRV.x,DRV.z)))trickCombo=0}
+const TRK={on:false,t:0,zone:[.55,.75],name:''};{const d=document.createElement('div');d.id='trkbar';d.hidden=true;d.style.cssText='position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:30;width:360px;padding:10px 14px;border-radius:14px;background:rgba(14,18,24,.85);color:#fff;font:800 16px Nunito,sans-serif;text-align:center;pointer-events:none';document.body.appendChild(d);TRK.el=d}
+addEventListener('keydown',e=>{if(e.code!=='KeyQ'||e.repeat||chatOpen||cmodalOpen||panelOpen)return;if(!(DRV.on&&DRV.mode==='car'&&DRV.car&&DRV.car.K===CARK.skate))return;
+ if(TRK.on){const p=TRK.t/1.1;TRK.on=false;TRK.el.hidden=true;if(p>TRK.zone[0]&&p<TRK.zone[1]){trickCombo++;const pay=Math.round(rnd(4,10)*(1+trickCombo*.25));S.coins+=pay;try{addXP(3)}catch(e){}say(`🛹 ${TRK.name}! Clean landing +${pay} coins`+(trickCombo>1?` · combo x${trickCombo}`:''),1.6);renderUI()}else{trickCombo=0;say('😬 Bad landing!',1.2);skateFall()}return}
+ if(!inSkp(DRV.x,DRV.z)){say('Do tricks at the 🛹 Skatepark in the city',2);return}if(trickT>0)return;if(Math.abs(DRV.v)<1.5){say('Roll a little faster to do a trick!',1.6);return}
+ trickT=.3;const w=Math.max(.08,.2-trickCombo*.02),c=rnd(.5,.8);Object.assign(TRK,{on:true,t:0,zone:[c-w/2,c+w/2],name:pick(TRICKS)});TRK.el.hidden=false;DRV.hop=.5});
+function trkTick(dt){if(!TRK.on)return;TRK.t+=dt;const p=TRK.t/1.1;TRK.el.innerHTML=`${TRK.name}! Press <b>Q</b> again in the green to land`+gbar(Math.min(1,p),TRK.zone,'#ffd166');if(p>=1){TRK.on=false;TRK.el.hidden=true;trickCombo=0;say('😬 You missed the landing!',1.2);skateFall()}}
+function skpTick(dt){trkTick(dt);if(trickT>0)trickT-=dt;if(DRV.hop>0&&DRV.car){DRV.hop-=dt;DRV.car.g.position.y+=Math.sin((.5-DRV.hop)/.5*Math.PI)*.6;DRV.car.g.rotation.z=(.5-DRV.hop)/.5*6.283}else if(DRV.car&&DRV.car.K===CARK.skate&&DRV.mode==='car')DRV.car.g.rotation.z=0;if(!(DRV.on&&DRV.mode==='car'&&inSkp(DRV.x,DRV.z)))trickCombo=0}
 
 function makeHatX(L,k){const o=new THREE.Group(),g=new THREE.Group();o.add(g);const M=(c,r=.7,mt=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:mt}),add=(geo,m,x=0,y=0,z=0)=>{const q=new THREE.Mesh(geo,m);q.position.set(x,y,z);g.add(q);return q};const h=L.hat;
  if(h===4){add(new THREE.CylinderGeometry(.17,.13,.09,24),M(0xf4f4f0),0,.06);add(new THREE.CylinderGeometry(.131,.131,.03,24),M(0x111111),0,.02);const v=add(new THREE.CylinderGeometry(.13,.13,.012,22,1,false,-Math.PI/2,Math.PI),M(0x111111,.3));v.scale.set(.9,1,1.15);v.position.set(0,.01,.05);v.rotation.x=-.25;add(new THREE.BoxGeometry(.06,.04,.01),M(0xf2c14e,.3,.8),0,.06,.165)}
@@ -2997,7 +3045,7 @@ function makeHatX(L,k){const o=new THREE.Group(),g=new THREE.Group();o.add(g);co
  g.scale.setScalar(.74);g.position.set(0,BODYZ[k].top-.075,-.012);o.traverse(x=>{if(x.isMesh)x.castShadow=true});return o}
 if(S.look&&S.look.hair>=5)S.look.hair=2;
 /* ================= body build + gym ================= */
-if(S.fit==null)S.fit=-1;
+if(S.fit==null)S.fit=0;if(!S.fitV2){S.fitV2=1;if(S.fit<0)S.fit=0}
 const BUILD_ORDER=['pelvis','spine_01','spine_02','spine_03','neck_01','Head','clavicle_l','clavicle_r','upperarm_l','upperarm_r','lowerarm_l','lowerarm_r','hand_l','hand_r','thigh_l','thigh_r','calf_l','calf_r','foot_l','foot_r'];
 const BUILD_P={pelvis:[.2,0],spine_01:[.46,.04],spine_02:[.38,.12],spine_03:[.18,.26],neck_01:[.14,.16],thigh_l:[.24,.16],thigh_r:[.24,.16],calf_l:[.1,.12],calf_r:[.1,.12],upperarm_l:[.18,.42],upperarm_r:[.18,.42],lowerarm_l:[.08,.28],lowerarm_r:[.08,.28]};
 const _bm4=new THREE.Matrix4();
@@ -3007,8 +3055,8 @@ function applyBuild(c,b){if(!c||!c.bones)return;if(!c.restQ){c.restQ={};c.lenAx=
   const pn=bn.parent&&bn.parent.isBone?bn.parent.name:null,pw=pn&&W[pn],comp=[1,1,1];
   if(pw){const e=_bm4.makeRotationFromQuaternion(c.restQ[n]).elements;for(let k=0;k<3;k++){let s2=0;for(let j=0;j<3;j++){const r=e[k*4+j];s2+=r*r*pw[j]*pw[j]}comp[k]=Math.sqrt(s2)||1}}
   bn.scale.set(w[0]/comp[0],w[1]/comp[1],w[2]/comp[2])}}
-const fitV=()=>S.fit??-1,fitName=()=>fitV()<-.33?'Big':fitV()<.33?'Fit':'Buff 💪';
-const fitSpd=()=>fitV()<-.33?.88:fitV()>.5?1.1:1;
+const fitV=()=>Math.max(0,S.fit??0),fitName=()=>fitV()<.25?'Average':fitV()<.5?'Fit':fitV()<.8?'Strong':'Buff 💪';
+const fitSpd=()=>1+fitV()*.12;
 function rebuildLooks(){try{if(LATE.look)LATE.look()}catch(e){}try{if(DRV.wc)setCharLook(DRV.wc,S.look)}catch(e){}try{carRebuild()}catch(e){}}
 /* ---------- the gym: a real room with machines ---------- */
 const GYMB={x0:16,x1:36,z0:449,z1:467,h:8};
@@ -3047,7 +3095,7 @@ const GYM={on:false,t:0,reps:0,el:null,k:null};
 GYM.el=document.createElement('div');GYM.el.id='gymov';GYM.el.hidden=true;GYM.el.style.cssText='position:fixed;left:50%;bottom:70px;transform:translateX(-50%);z-index:40;width:min(560px,90vw);padding:16px 20px;border-radius:18px;background:rgba(14,18,24,.88);color:#fff;font:800 18px Nunito,sans-serif;text-align:center;pointer-events:none;flex-direction:column;gap:10px;align-items:center';document.body.appendChild(GYM.el);
 const GHELP={tread:'Tap <b>A</b> and <b>D</b> one after the other to run!',bench:'Press <b>SPACE</b> when the white line is in the green zone',pull:'HOLD <b>SPACE</b> to pull up, let go in the green zone at the top',bag:'Press the <b>arrow key</b> that shows up, fast!',dumb:'Press <b>SPACE</b> when the ring gets small and green'};
 const ARR={ArrowLeft:'⬅️',ArrowRight:'➡️',ArrowUp:'⬆️',ArrowDown:'⬇️'};
-function gymModal(){const mem=S.gymMember;return `<h2>🏋️ Iron Gym</h2><p class="mnote">Walk up to a machine inside and press <b>E</b>: treadmills, bench press, pull-up bar, punching bag and dumbbells. Each one is a different workout game. More reps = more muscle!</p><p class="mnote">Your body right now: <b>${fitName()}</b> · progress ${Math.round((fitV()+1)/2*100)}%</p>`+
+function gymModal(){const mem=S.gymMember;return `<h2>🏋️ Iron Gym</h2><p class="mnote">Walk up to a machine inside and press <b>E</b>: treadmills, bench press, pull-up bar, punching bag and dumbbells. Each one is a different workout game. More reps = more muscle!</p><p class="mnote">Your body right now: <b>${fitName()}</b> · progress ${Math.round(fitV()*100)}%</p>`+
  (mem?rcard('✅','Member','You can use every machine for free',''):rcard('🎟️','Gym membership','Pay once, work out forever',`<button data-gym="buy" ${S.coins<150?'disabled':''}>150 coins</button>`))}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-gym]');if(!b||b.disabled)return;if(b.dataset.gym==='buy'){if(S.coins<150)return;S.coins-=150;S.gymMember=1;save();renderUI();toast('🎟️ Welcome to Iron Gym!','Walk up to a machine and press E');cmodal('gym')}});
 function gymStart(m){if(!S.gymMember){say('🎟️ Get a membership at the front desk first',2.5);return}if(fitV()>=1){say('You are already as buff as you can get! 💪',3);return}
@@ -3071,7 +3119,7 @@ function gymTick(dt){GYMB.light.intensity=DRV.on&&Math.hypot(DRV.x-26,DRV.z-458)
  else if(GYM.k==='dumb'){GYM.ring-=dt*1.1;if(GYM.ring<0){GYM.ring=1;GYM.flash='⏱️ Too slow'}const r=Math.max(.05,GYM.ring),ok=GYM.ring<.28;ui=`<div style="width:110px;height:110px;position:relative"><div style="position:absolute;left:50%;top:50%;width:${110*r}px;height:${110*r}px;transform:translate(-50%,-50%);border-radius:50%;border:6px solid ${ok?'#3cc47c':'#ffd166'}"></div><div style="position:absolute;left:50%;top:50%;width:30px;height:30px;transform:translate(-50%,-50%);border-radius:50%;background:#3cc47c55"></div></div>`}
  GYM.el.innerHTML=`<div style="font:400 30px Lilita One,sans-serif">${m.name} · ${GYM.reps} reps · ${Math.max(0,GYM.t).toFixed(1)}s</div><div style="opacity:.85">${GHELP[GYM.k]}</div>${ui}<div style="height:22px;color:#ffd166">${GYM.flash||''}</div>`;
  if(GYM.t<=0){GYM.on=false;GYM.el.hidden=true;S.view=GYM.prevView||'first';const before=fitName(),gain=Math.min(.2,GYM.reps*.0065);S.fit=Math.min(1,fitV()+gain);try{addXP(Math.round(GYM.reps*1.5))}catch(e){}
-  const after=fitName();toast(`💪 ${GYM.reps} reps!`,after!==before?`You went from ${before} to ${after}!`:`Body progress ${Math.round((S.fit+1)/2*100)}%`);rebuildLooks();save()}}
+  const after=fitName();toast(`💪 ${GYM.reps} reps!`,after!==before?`You went from ${before} to ${after}!`:`Body progress ${Math.round(fitV()*100)}%`);rebuildLooks();save()}}
 
 
 /* ================= more nature from the user's packs, ships, camp ================= */
@@ -3085,13 +3133,13 @@ natReady.then(ok=>{if(ok===false)return;const D=NDENS,land=(lo,hi)=>y=>y>lo&&y<h
  const put=(name,list)=>natInst(name,list.filter(m=>{_np.setFromMatrixPosition(m);return !roadClear(_np.x,_np.z)}),lakeG);
  put('sn_MapleTree_1',scatter(22*D,200,330,land(1.4,26),1.1,1.5));put('sn_MapleTree_3',scatter(16*D,200,330,land(1.4,26),1,1.4));
  put('sn_BirchTree_1',scatter(24*D,195,330,land(1.2,24),1.1,1.5));put('sn_BirchTree_3',scatter(18*D,195,330,land(1.2,24),1.1,1.5));
- put('ts_Tree_1',scatter(16*D,205,330,land(1.4,26),1,1.3));put('ts_Tree_5',scatter(12*D,205,330,land(1.4,26),.9,1.2));
+
  put('un_Willow_1',scatter(14*D,172,200,land(.7,5),2.6,3.2,.1));put('un_Willow_3',scatter(10*D,172,200,land(.7,5),2.6,3.2,.1));put('un_Willow_Autumn_1',scatter(5*D,172,205,land(.7,6),2.6,3.1,.1));
- put('un_CommonTree_Autumn_1',scatter(10*D,210,330,land(1.5,26),2.4,3));put('un_CommonTree_Autumn_3',scatter(10*D,210,330,land(1.5,26),2.4,3));
+
  put('un_Rock_Moss_1',scatter(24*D,185,330,land(1,26),1.8,3,.25,.2));put('un_Rock_Moss_3',scatter(24*D,185,330,land(1,26),2,3.4,.25,.2));put('un_Rock_Moss_5',scatter(24*D,185,330,land(1,26),2,3.4,.25,.2));
- put('un_TreeStump_Moss',scatter(22*D,190,330,land(1,24),1.4,2,.08));put('un_WoodLog_Moss',scatter(18*D,190,330,land(1,22),1.4,1.9,.12));put('un_BushBerries_1',scatter(30*D,182,320,land(.9,20),1.1,1.6));
- put('sn_Bush_Large_Flowers',scatter(30*D,182,320,land(.9,20),1.1,1.6,.25));put('sn_Bush_Small_Flowers',scatter(40*D,180,320,land(.9,20),1.1,1.6,.25));
- put('sn_Flower_1_Clump',scatter(160*D,178,320,land(.9,16),1.1,1.6,.03));put('sn_Flower_2_Clump',scatter(160*D,178,320,land(.9,16),1.1,1.6,.03));put('sn_Flower_5_Clump',scatter(160*D,178,320,land(.9,16),1.1,1.6,.03));
+ put('Rock_Medium_1',scatter(40*D,200,340,land(1.5,30),1,2.4,.2,.25));put('Rock_Medium_3',scatter(40*D,200,340,land(1.5,30),1,2.4,.2,.25));put('un_TreeStump_Moss',scatter(22*D,190,330,land(1,24),1.4,2,.08));put('un_WoodLog_Moss',scatter(18*D,190,330,land(1,22),1.4,1.9,.12));put('un_BushBerries_1',scatter(30*D,182,320,land(.9,20),1.1,1.6));
+ put('sn_Bush_Large_Flowers',scatter(30*D,182,320,land(.9,20),.75,1,.25));put('sn_Bush_Small_Flowers',scatter(40*D,180,320,land(.9,20),.75,1,.25));
+ put('sn_Flower_1_Clump',scatter(220*D,178,320,land(.9,16),.4,.62,.03));put('sn_Flower_2_Clump',scatter(220*D,178,320,land(.9,16),.4,.62,.03));put('sn_Flower_5_Clump',scatter(220*D,178,320,land(.9,16),.45,.7,.03));
  put('sn_Grass_Large',scatter(1500*D,174,340,land(.8,26),.7,1.1,.03));put('sn_Grass_Small',scatter(2000*D,174,340,land(.8,26),.8,1.2,.03));
  /* lily pads: real model */
  const lp=NATK.un_Lilypad;if(lp&&padMesh){lp.scene.updateMatrixWorld(true);lp.scene.traverse(o=>{if(!o.isMesh)return;const g=o.geometry.clone().applyMatrix4(o.matrixWorld).rotateX(Math.PI/2).scale(1.1,1.1,1.1);const im=new THREE.InstancedMesh(g,o.material,padData.length);im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);im.frustumCulled=false;lakeG.add(im);PADM.push(im)});padMesh.visible=false;PADM.splice(PADM.indexOf(padMesh),1)}
@@ -3114,7 +3162,7 @@ let smokeT=0,smI=0;
 function carCrash(av,nx,nz){if(DRV.thud>0){DRV.v*=-.2;return}DRV.thud=.45;
  if(pedAt(nx,nz,1.6)){DRV.v=0;say('😮 Whoa! Watch out for people!',1.6);try{sfx('honk')}catch(e){}return}
  const skate=DRV.car&&DRV.car.K===CARK.skate;DRV.v=-Math.sign(DRV.v||1)*Math.min(av*.35,8);DRV.spin=(Math.random()<.5?-1:1)*Math.min(2.6,av*.07);DRV.wob=Math.min(.35,av*.012);g.shake=Math.min(.9,.15+av*.03);try{sfx('clunk')}catch(e){}
- if(av<5||skate)return;const fx=Math.sin(DRV.yaw),fz=Math.cos(DRV.yaw);debris(DRV.x+fx*1.8,DRV.y,DRV.z+fz*1.8,Math.min(14,Math.round(av/2)),PAINTS[S.paint]||0x888888);
+ if(av<5||skate)return;const fx=Math.sin(DRV.yaw),fz=Math.cos(DRV.yaw);crashBits(av);
  if(trafficBlocks(nx,nz,3)||CHASE.some(o=>Math.hypot(nx-o.x,nz-o.z)<3.5))addWanted(CHASE.some(o=>Math.hypot(nx-o.x,nz-o.z)<3.5)?2:1,'Crashing into cars');const two=DRV.car&&DRV.car.K.two,dmg=Math.round(av*(two?1:1.5));S.carDmg=Math.min(100,(S.carDmg||0)+dmg);
  if(two&&av>8){DRV.animOv={name:'Hit_Chest',t:1.2};getOutCar();say('💥 You crashed and fell off!',2.5);return}
  if(av>15)toast('💥 CRASH!',`Car damage ${Math.round(S.carDmg)}% · fix it at the Gas & Garage`,'#ff8a7a');else say(`Bonk! Damage ${Math.round(S.carDmg)}%`,1.2);
@@ -3126,7 +3174,7 @@ function crashTick(dt){if(DRV.spin){DRV.yaw+=DRV.spin*dt;DRV.spin*=Math.exp(-dt*
  for(const p of SMOKE){if(!p.s.visible)continue;p.t-=dt;p.s.position.y+=dt*1.2;p.s.scale.setScalar(1.2+(1.6-p.t)*1.5);p.s.material.opacity=Math.max(0,p.t/1.6)*.55;if(p.t<=0)p.s.visible=false}
  if(DRV.on&&DRV.mode==='car'&&DRV.car&&DRV.wob>0){DRV.car.g.rotation.z+=Math.sin(t*40)*DRV.wob*.15}}
 function repairCard(){const dm=Math.round(S.carDmg||0);if(S.car<0)return '';const cost=dm*4;return rcard('🔧','Car repair',dm?`Damage ${dm}% · ${fmt(cost)} coins`:'Your car has no damage',dm?`<button data-repair="1" ${S.coins<cost?'disabled':''}>Fix it</button>`:'<button disabled>✓ Perfect</button>')}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-repair]');if(!b||b.disabled)return;const cost=Math.round(S.carDmg||0)*4;if(S.coins<cost)return;S.coins-=cost;S.carDmg=0;toast('🔧 Good as new!','Your car is fixed');renderUI();save();cmodal('gas')});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-repair]');if(!b||b.disabled)return;const cost=Math.round(S.carDmg||0)*4;if(S.coins<cost)return;S.coins-=cost;S.carDmg=0;try{carRebuild()}catch(e){}renderUI();save();cmodal(null);cutPlay('repair',4,()=>toast('🔧 Good as new!','Your car is fixed'))});
 /* downtown buildings from the City MegaKit replace the plain towers */
 natReady.then(()=>{const ks=['dt_Building_Large_2','dt_Building_Medium_2_001','dt_Building_Small_1'].filter(k=>NATK[k]);if(!ks.length)return;
  GENB.forEach((gb,i)=>{const r=NATK[ks[i%ks.length]];const m=r.scene.clone(true);const ry=gb.x>0?-Math.PI/2:Math.PI/2;m.rotation.y=ry;m.updateMatrixWorld(true);
@@ -3143,7 +3191,7 @@ const JAIL={x:-92,z:456,sx:-79,sz:456,t:0};
  cmesh(new THREE.BoxGeometry(.3,3,3),new THREE.MeshStandardMaterial({color:0x1f3a6a,roughness:.5}),fx+.1,CY+1.7,jz,cityG,false);
  signMesh('POLICE · JAIL',10,1.4,fx+.45,CY+h-1.4,jz,Math.PI/2);addSpot({id:'jail',name:'🚔 Police Station',x:JAIL.sx,z:JAIL.sz})}
 const wEl=document.createElement('span');wEl.className='chip';wEl.id='wantchip';wEl.hidden=true;wEl.style.background='#1f3a6a';$('#coords').before(wEl);
-const jailOv=document.createElement('div');jailOv.id='jailov';jailOv.hidden=true;jailOv.style.cssText='position:fixed;inset:0;z-index:40;align-items:center;justify-content:center;flex-direction:column;background:repeating-linear-gradient(90deg,rgba(10,12,16,.92) 0 60px,rgba(40,44,52,.92) 60px 74px);color:#fff;font:400 54px Lilita One,sans-serif;pointer-events:none;text-align:center';document.body.appendChild(jailOv);
+const jailOv=document.createElement('div');jailOv.id='jailov';jailOv.hidden=true;jailOv.style.cssText='position:fixed;inset:0;z-index:40;align-items:center;justify-content:flex-end;padding-bottom:70px;flex-direction:column;background:linear-gradient(transparent 60%,rgba(0,0,0,.6));text-shadow:0 3px 10px #000;color:#fff;font:400 54px Lilita One,sans-serif;pointer-events:none;text-align:center';document.body.appendChild(jailOv);
 function makePoliceCar(){const c=makeCar(CARS[1].kind,0xf4f4f4);const bar=new THREE.Group();bar.position.set(0,c.K.roofH+.12,0);c.g.add(bar);
  const r=new THREE.Mesh(new THREE.BoxGeometry(.5,.14,.25),new THREE.MeshBasicMaterial({color:0x550000,toneMapped:false})),b=new THREE.Mesh(new THREE.BoxGeometry(.5,.14,.25),new THREE.MeshBasicMaterial({color:0x000055,toneMapped:false}));r.position.x=-.3;b.position.x=.3;bar.add(r,b);c.bar=[r.material,b.material];
  const dm=new THREE.MeshStandardMaterial({color:0x14161c,roughness:.5});for(const s of[-1,1]){const p=new THREE.Mesh(new THREE.BoxGeometry(.04,.32,c.K.L*.55),dm);p.position.set(s*(c.K.W/2+.01),(c.K.clr+c.K.belt)/2,0);c.g.add(p)}c.g.traverse(o=>{if(o.isMesh)o.castShadow=true});return c}
@@ -3198,8 +3246,139 @@ function wantedTick(dt){crimeCool-=dt;
  else if(st&&!DRV.on){escT+=dt;if(escT>20){escT=0;S.wanted=Math.max(0,S.wanted-1)}}
  const fl=Math.sin(t*18)>0,pon=st>0;for(const c of TRAF)if(c.police&&c.bar){c.bar[0].color.setRGB(pon&&fl?3:.35,0,0);c.bar[1].color.setRGB(0,0,pon&&!fl?3:.35)}
  if(st&&DRV.on){AUD.sirT2=(AUD.sirT2||0)-dt;if(AUD.sirT2<=0){AUD.sirT2=.8;try{sfx('siren')}catch(e){}}}}
-function busted(){const st=S.wanted;caughtT=0;S.wanted=0;JAIL.fine=Math.min(S.coins,60*st);S.coins-=JAIL.fine;JAIL.t=10+st*8;if(DRV.mode==='car')getOutCar();DRV.v=0;DRV.x=JAIL.sx;DRV.z=JAIL.sz;DRV.snap=true;jailOv.hidden=false;
+function busted(){const st=S.wanted;caughtT=0;S.wanted=0;JAIL.fine=Math.min(S.coins,60*st);S.coins-=JAIL.fine;JAIL.t=10+st*8;if(DRV.mode==='car')getOutCar();DRV.v=0;DRV.x=JAIL.sx;DRV.z=JAIL.sz;DRV.snap=true;jailOv.hidden=false;cutPlay('jail',JAIL.t+.5);
  for(const o of CHASE)if(!o.thief)o.leave=true;toast('🚔 BUSTED!',`The police caught you. Jail time and a ${fmt(JAIL.fine)} coin fine`,'#ff8a7a');renderUI();save()}
+
+/* ================= world map (K) ================= */
+const WMAP={on:false};{const d=document.createElement('div');d.id='wmap';d.hidden=true;d.style.cssText='position:fixed;inset:0;z-index:45;background:rgba(8,12,18,.82);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px';
+ d.innerHTML='<div style="font:400 34px Lilita One,sans-serif;color:#ffd166">🗺️ World Map</div><canvas id="wmapc" width="1100" height="1300" style="height:min(84vh,1300px);aspect-ratio:1100/1300;border-radius:18px;box-shadow:0 10px 40px #0008"></canvas><div style="font:800 15px Nunito,sans-serif;color:#cfd8e3">Press K or Esc to close</div>';document.body.appendChild(d);WMAP.el=d;WMAP.cv=d.querySelector('canvas')}
+const MAPX=[-360,360],MAPZ=[-300,720],mapP=(x,z)=>[(x-MAPX[0])/(MAPX[1]-MAPX[0])*1100,(z-MAPZ[0])/(MAPZ[1]-MAPZ[0])*1300];
+const MAPICON={dealer:'🚗',gas:'⛽',spice:'🧂',race:'🏁',bank:'🏦',clothes:'👕',museum:'🏛️',hospital:'🏥',jail:'🚔',gym:'🏋️',seaplane:'✈️',wash:'🧽',hotel:'🏨',saves:'💾',park:'🌳'};
+function drawWorldMap(){const c=WMAP.cv.getContext('2d');c.clearRect(0,0,1100,1300);c.fillStyle='#4f7a3a';c.fillRect(0,0,1100,1300);
+ for(let i=0;i<500;i++){const x=(i*397)%1100,y=(i*733)%1300;c.fillStyle=i%3?'#56833f':'#46702f';c.beginPath();c.arc(x,y,10+(i%7)*3,0,6.3);c.fill()}
+ // lake
+ c.fillStyle='#3d82b5';c.beginPath();const steps=90;for(let i=0;i<=steps;i++){const a=i/steps*6.283;let r=150;for(let k=0;k<4;k++){const x=Math.cos(a)*r,z=Math.sin(a)*r;if(th(x,z)<0)r+=8;else r-=4}const[px,py]=mapP(Math.cos(a)*r,Math.sin(a)*r);i?c.lineTo(px,py):c.moveTo(px,py)}c.fill();
+ c.strokeStyle='#e8d9a8';c.lineWidth=6;c.stroke();
+ // paths & road
+ c.strokeStyle='#b8925a';c.lineWidth=7;c.lineCap='round';for(const P of PATHS){const a=mapP(P.a[0],P.a[1]),b=mapP(P.b[0],P.b[1]);c.beginPath();c.moveTo(...a);c.lineTo(...b);c.stroke()}
+ c.strokeStyle='#2b2d31';c.lineWidth=16;c.beginPath();for(let z=ROAD.z0-8;z<=ROAD.z1;z+=6){const p=mapP(roadX(Math.min(Math.max(z,ROAD.z0),ROAD.z1)),z);z===ROAD.z0-8?c.moveTo(...p):c.lineTo(...p)}c.stroke();c.strokeStyle='#e8c050';c.lineWidth=2;c.setLineDash([10,10]);c.stroke();c.setLineDash([]);
+ // city
+ const c0=mapP(CITY.x0,CITY.z0),c1=mapP(CITY.x1,CITY.z1);c.fillStyle='#8a8f96';c.fillRect(c0[0],c0[1],c1[0]-c0[0],c1[1]-c0[1]);
+ c.fillStyle='#5d6168';for(const b of BLD){if(b.x1<CITY.x0||b.x0>CITY.x1||b.z1<CITY.z0||b.z0>CITY.z1)continue;const p0=mapP(b.x0,b.z0),p1=mapP(b.x1,b.z1);c.fillRect(p0[0],p0[1],p1[0]-p0[0],p1[1]-p0[1])}
+ c.fillStyle='#2b2d31';for(const x of[0])c.fillRect(mapP(x-6,0)[0],c0[1],mapP(x+6,0)[0]-mapP(x-6,0)[0],c1[1]-c0[1]);for(const z of[451,539]){const p=mapP(0,z);c.fillRect(c0[0],p[1]-7,c1[0]-c0[0],14)}
+ // dock
+ const d0=mapP(DOCK.x-1.2,DOCK.z0),d1=mapP(DOCK.x+1.2,DOCK.z1);c.fillStyle='#8a5a32';c.fillRect(d0[0]-3,d0[1],d1[0]-d0[0]+6,d1[1]-d0[1]);
+ // labels
+ const L=[];const add=(x,z,icon,name,col)=>L.push({x,z,icon,name,col});
+ add(DOCK.x,DOCK.z1-4,'⚓','Dock & Boat','#ffd166');add(0,-20,'🎣','Sunset Lake','#bfe3ff');
+ for(const f of FLATS)add(f.x,f.z,f.name==='beach'?'🏖️':f.name==='harbor'?'⛵':'🏕️',f.name==='beach'?'Beach':f.name==='harbor'?'Harbor':'Campsite','#ffe7a8');
+ add(SKP.x,SKP.z,'🛹','Skatepark','#ffd166');add(26,458,'🏋️','Gym','#ffd166');
+ for(const s of SPOTS){if(/^g_/.test(s.id)||s.id==='gym'||s.id==='boat'||s.id==='car')continue;const nm=s.name.replace(/^[^A-Za-z0-9]+/,'').replace(/ \(.*/,'');const ic=(s.name.match(/^\p{Extended_Pictographic}/u)||[MAPICON[s.id]||'📍'])[0];if(L.some(o=>Math.hypot(o.x-s.x,o.z-s.z)<6))continue;add(s.x,s.z,ic,nm,'#fff')}
+ c.textAlign='center';c.textBaseline='middle';for(const o of L){const[px,py]=mapP(o.x,o.z);c.fillStyle='#000a';c.beginPath();c.arc(px,py,17,0,6.3);c.fill();c.font='22px sans-serif';c.fillText(o.icon,px,py+1);
+  c.font="800 15px Nunito,sans-serif";const w=c.measureText(o.name).width+12;c.fillStyle='#0009';c.fillRect(px-w/2,py+18,w,20);c.fillStyle=o.col;c.fillText(o.name,px,py+28)}
+ // you are here
+ const me=DRV.on?{x:DRV.x,z:DRV.z,yaw:DRV.yaw}:{x:boat.x,z:boat.z,yaw:boat.yaw};const[mx,my]=mapP(me.x,me.z);
+ if(S.area==='lake'){c.save();c.translate(mx,my);c.rotate(-(DRV.on&&DRV.mode==='walk'?(yaw+Math.PI):me.yaw)+Math.PI);c.fillStyle='#ff4a3a';c.strokeStyle='#fff';c.lineWidth=3;c.beginPath();c.moveTo(0,-16);c.lineTo(11,12);c.lineTo(0,6);c.lineTo(-11,12);c.closePath();c.fill();c.stroke();c.restore();
+  c.font="800 16px Nunito,sans-serif";c.fillStyle='#fff';c.fillText('You are here',mx,my-28)}
+ else{c.font="800 22px Nunito,sans-serif";c.fillStyle='#ffd166';c.fillText(`You are at ${AREAS[S.area].name}`,550,40)}
+ c.font="400 26px Lilita One,sans-serif";c.fillStyle='#fff';c.textAlign='left';c.fillText('N ↑',20,30)}
+function toggleMap(on){WMAP.on=on??!WMAP.on;WMAP.el.hidden=!WMAP.on;if(WMAP.on){try{drawWorldMap()}catch(e){reportErr('map',e)}}}
+addEventListener('keydown',e=>{if(chatOpen||e.repeat)return;if(e.code==='KeyK'&&!BZ.on){toggleMap();e.preventDefault()}else if(e.code==='Escape'&&WMAP.on){toggleMap(false)}});
+/* ================= little 3D scenes when you use places ================= */
+const CUT={on:false,t:0,scene:null,cam:null,chars:[],tick:null,end:null};
+function cutRoom(sc,w,d,h,floorCol,wallCol){const fm=new THREE.MeshStandardMaterial({color:floorCol,roughness:.8}),wm=new THREE.MeshStandardMaterial({color:wallCol,roughness:.9});
+ const f=new THREE.Mesh(new THREE.PlaneGeometry(w,d),fm);f.rotation.x=-Math.PI/2;f.receiveShadow=true;sc.add(f);
+ for(const [x,z,ry,ww] of[[0,-d/2,0,w],[-w/2,0,Math.PI/2,d],[w/2,0,-Math.PI/2,d]]){const m=new THREE.Mesh(new THREE.PlaneGeometry(ww,h),wm);m.position.set(x,h/2,z);m.rotation.y=ry;m.receiveShadow=true;sc.add(m)}
+ const ce=new THREE.Mesh(new THREE.PlaneGeometry(w,d),wm);ce.rotation.x=Math.PI/2;ce.position.y=h;sc.add(ce);
+ sc.add(new THREE.HemisphereLight(0xffffff,0x667788,1.3));const L=new THREE.PointLight(0xfff2dd,40,30,1.5);L.position.set(0,h-.4,0);L.castShadow=true;L.shadow.mapSize.set(512,512);sc.add(L);sc.environment=scene.environment;return sc}
+const B3=(sc,w,h,d,col,x,y,z,o={})=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial(Object.assign({color:col,roughness:.7},o)));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;sc.add(m);return m};
+function cutChar(sc,L,x,z,ry,anim){if(!CH.ok)return null;const c=makeChar(L);c.root.position.set(x,0,z);c.root.rotation.y=ry;sc.add(c.root);charPlay(c,anim,0);CUT.chars.push(c);return c}
+const NPCL=(shirt,pants,hat,hatc)=>({body:Math.random()<.5?0:1,skin:Math.floor(rnd(0,5)),hair:Math.floor(rnd(1,5)),hairc:Math.floor(rnd(0,6)),shirt,pants,hat:hat||0,hatc:hatc||0,beard:false});
+const CUTS={
+ hospital(sc,cam){cutRoom(sc,8,7,3.2,0xdfe6ea,0xcfe6ef);B3(sc,1.1,.5,2.2,0xb8c2c8,0,.25,0,{metalness:.5});B3(sc,1,.18,2.1,0xffffff,0,.58,0);B3(sc,.7,.14,.4,0xf4f4f4,0,.72,-.8);B3(sc,1.05,.06,1.3,0x8ac4e8,0,.69,.35);
+  const mon=B3(sc,.5,.4,.1,0x222428,1.1,1.6,-1);const cv=document.createElement('canvas');cv.width=256;cv.height=128;const tx=new THREE.CanvasTexture(cv);const scr=new THREE.Mesh(new THREE.PlaneGeometry(.44,.32),new THREE.MeshBasicMaterial({map:tx,toneMapped:false}));scr.position.set(1.1,1.6,-.94);sc.add(scr);B3(sc,.06,1.2,.06,0x888888,1.1,.9,-1,{metalness:.8});
+  B3(sc,.04,1.8,.04,0xaaaaaa,-.9,.9,-.6,{metalness:.8});B3(sc,.25,.35,.08,0xd8f0ff,-.9,1.7,-.6,{transparent:true,opacity:.7});const win=new THREE.Mesh(new THREE.PlaneGeometry(2,1.2),new THREE.MeshBasicMaterial({color:0x9fd4ff}));win.position.set(-1.5,1.8,-3.48);sc.add(win);
+  const me=cutChar(sc,S.look,0,.15,Math.PI,'Idle_Loop');if(me){me.root.rotation.set(-Math.PI/2,0,0);me.root.position.set(0,.72,-.85)}cutChar(sc,NPCL(5,5,0),-1.1,.6,Math.PI/2,'Idle_Talking_Loop');
+  cam.position.set(2.6,2.4,2.8);cam.lookAt(0,.8,-.2);let ph=0;return dt=>{ph+=dt;const g=cv.getContext('2d');g.fillStyle='#03110a';g.fillRect(0,0,256,128);g.strokeStyle='#3cff8a';g.lineWidth=3;g.beginPath();for(let x=0;x<256;x++){const tt=(x/256*3+ph*1.2)%1;let y=64;if(tt>.42&&tt<.46)y=64-50*Math.sin((tt-.42)/.04*Math.PI);else if(tt>.48&&tt<.5)y=64+18;x?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();g.fillStyle='#3cff8a';g.font='bold 22px sans-serif';g.fillText('♥ '+Math.round(72+Math.sin(ph)*4),170,30);tx.needsUpdate=true;
+   cam.position.x=2.6+Math.sin(ph*.25)*.4;cam.lookAt(0,.8,-.2)}},
+ jail(sc,cam){cutRoom(sc,7,6,3,0x6a6e74,0x8a8f96);B3(sc,2.2,.12,.6,0x5a4a3a,0,.48,-2.5);B3(sc,.12,.45,.5,0x333333,-1,.23,-2.5);B3(sc,.12,.45,.5,0x333333,1,.23,-2.5);const bm=new THREE.MeshStandardMaterial({color:0x2a2d33,metalness:.8,roughness:.3});
+  for(let i=0;i<14;i++){const b=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,3,8),bm);b.position.set(-3.25+i*.5,1.5,.5);b.castShadow=true;sc.add(b)}B3(sc,7,.12,.12,0x2a2d33,0,2.9,.5,{metalness:.8});B3(sc,7,.12,.12,0x2a2d33,0,1.2,.5,{metalness:.8});
+  const win=new THREE.Mesh(new THREE.PlaneGeometry(.8,.5),new THREE.MeshBasicMaterial({color:0x9fd4ff}));win.position.set(0,2.4,-2.99);sc.add(win);for(let i=0;i<4;i++){const b=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,.5,6),bm);b.position.set(-.3+i*.2,2.4,-2.97);sc.add(b)}
+  cutChar(sc,S.look,0,-2.35,0,'Sitting_Idle_Loop');const guard=cutChar(sc,NPCL(11,0,1,2),-2.5,1.6,Math.PI/2,'Walk_Loop');cam.position.set(1.6,1.9,3.6);cam.lookAt(0,1,-1.6);let ph=0;
+  return dt=>{ph+=dt;if(guard){const x=Math.sin(ph*.35)*2.6;guard.root.position.x=x;guard.root.rotation.y=Math.cos(ph*.35)>0?Math.PI/2:-Math.PI/2}}},
+ repair(sc,cam){cutRoom(sc,9,8,3.6,0x55595e,0x7a7f86);let car=null;if(S.car>=0){car=makeCar(CARS[S.car].kind,PAINTS[S.paint]||PAINTS[0]);car.g.rotation.y=Math.PI/2;sc.add(car.g)}B3(sc,1.2,.9,.5,0xc0262c,-3.6,.45,-3.5);B3(sc,2.6,.1,.6,0x444444,1.5,1.4,-3.7,{metalness:.6});
+  cutChar(sc,NPCL(1,4,1,1),0,1.4,Math.PI,'Fixing_Kneeling');cutChar(sc,S.look,-2.6,1.6,Math.PI*.7,'Idle_Loop');const sp=[];for(let i=0;i<14;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.025,6,4),new THREE.MeshBasicMaterial({color:new THREE.Color(4,2.4,.6),toneMapped:false}));sc.add(m);sp.push({m,v:new THREE.Vector3(),t:0})}
+  cam.position.set(3,2.4,4.2);cam.lookAt(0,.6,0);let ph=0;return dt=>{ph+=dt;for(const s of sp){s.t-=dt;if(s.t<=0&&Math.random()<.3){s.t=rnd(.3,.7);s.m.position.set(rnd(-.2,.2),.45,.95);s.v.set(rnd(-2,2),rnd(1,3),rnd(.5,2))}s.v.y-=9*dt;s.m.position.addScaledVector(s.v,dt);s.m.visible=s.t>0}if(car)car.g.position.y=Math.max(0,Math.sin(ph*9))*.01;cam.position.x=3+Math.sin(ph*.3)*.6;cam.lookAt(0,.6,0)}},
+ gas(sc,cam){sc.background=new THREE.Color(0x9fd4ff);sc.add(new THREE.HemisphereLight(0xffffff,0x667744,1.6));const sun=new THREE.DirectionalLight(0xfff0d0,2.2);sun.position.set(5,8,4);sun.castShadow=true;sc.add(sun);sc.environment=scene.environment;
+  const gnd=new THREE.Mesh(new THREE.PlaneGeometry(40,40),new THREE.MeshStandardMaterial({color:0x55585d,roughness:.9}));gnd.rotation.x=-Math.PI/2;gnd.receiveShadow=true;sc.add(gnd);B3(sc,6,.3,5,0xd8282a,0,3.6,0);for(const x of[-2.6,2.6])B3(sc,.25,3.5,.25,0xeeeeee,x,1.75,-2);
+  B3(sc,.7,1.5,.5,0xd8282a,-1.2,.75,-1.6);B3(sc,.5,.3,.05,0x111111,-1.2,1.2,-1.34);let car=null;if(S.car>=0){car=makeCar(CARS[S.car].kind,PAINTS[S.paint]||PAINTS[0]);car.g.position.set(.8,0,-.2);sc.add(car.g)}
+  cutChar(sc,S.look,-.6,-1,Math.PI/2,'Interact');cam.position.set(-3.5,2,3.4);cam.lookAt(0,.8,-.8);let ph=0;return dt=>{ph+=dt;cam.position.x=-3.5+Math.sin(ph*.3)*.5;cam.lookAt(0,.8,-.8)}},
+ bank(sc,cam){cutRoom(sc,9,7,4,0xd8cfc0,0xe8dfcc);B3(sc,5,1.1,.8,0x6a4a2a,0,.55,-1);B3(sc,5.1,.08,.9,0x2a1a10,0,1.12,-1);for(const x of[-2.4,2.4])B3(sc,.4,4,.4,0xf4efe6,x,2,-3);
+  const coins=[];const cm=new THREE.MeshStandardMaterial({color:0xf2c14e,metalness:.9,roughness:.25});for(let i=0;i<24;i++){const c=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,.025,16),cm);c.position.set(-.4+(i%3)*.2,1.17+Math.floor(i/3)*.026,-.9);c.visible=false;sc.add(c);coins.push(c)}
+  cutChar(sc,NPCL(11,3,0),0,-1.8,0,'Idle_Talking_Loop');cutChar(sc,S.look,0,.3,Math.PI,'Interact');cam.position.set(2.4,2.3,2.4);cam.lookAt(0,1,-.8);let ph=0;return dt=>{ph+=dt;coins.forEach((c,i)=>c.visible=i<ph*12)}}};
+function cutPlay(kind,secs,onEnd){if(!CUTS[kind])return onEnd&&onEnd();cutStop(true);const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.05,200);CUT.chars=[];
+ try{CUT.tick=CUTS[kind](sc,cam)}catch(e){reportErr('scene',e);return onEnd&&onEnd()}Object.assign(CUT,{on:true,t:secs,scene:sc,cam,end:onEnd||null,kind})}
+function cutStop(quiet){if(!CUT.on)return;CUT.on=false;const e=CUT.end;CUT.end=null;CUT.scene?.traverse(o=>{if(o.isMesh){o.geometry?.dispose?.()}});CUT.scene=null;if(!quiet&&e)e()}
+function cutTick(dt){if(!CUT.on)return;CUT.t-=dt;CUT.cam.aspect=innerWidth/innerHeight;CUT.cam.updateProjectionMatrix();for(const c of CUT.chars)charTick(c,dt);try{CUT.tick&&CUT.tick(dt)}catch(e){reportErr('scene',e);CUT.tick=null}if(CUT.t<=0)cutStop()}
+/* quick "using it" move before shop screens open */
+document.addEventListener('click',e=>{if(e.target.closest('[data-gas="fill"]')){cmodal(null);cutPlay('gas',3)}});
+const NOANIM=/^(g_|hospital|jail|gym|boat|car|bank)/;
+
+/* ================= building details: ledges, pilasters, parapets, roof gear ================= */
+{const parts={trim:[],dark:[],steel:[],white:[]},M4=new THREE.Matrix4(),Q=new THREE.Quaternion(),V=new THREE.Vector3(),SC=new THREE.Vector3(1,1,1);
+ const put=(k,geo,x,y,z,ry=0)=>{Q.setFromAxisAngle(V.set(0,1,0),ry);geo.applyMatrix4(M4.compose(new THREE.Vector3(x,y,z),Q,SC));parts[k].push(geo)};
+ const list=[];cityG.traverse(o=>{if(o.isMesh&&o.geometry.userData.box&&o.visible&&o.parent===cityG){const[w,h,d]=o.geometry.userData.box;if(w>=6&&d>=6&&h>=4&&Math.abs(o.position.y-(CY+.18+h/2))<.3)list.push({x:o.position.x,z:o.position.z,w,h,d,ry:o.rotation.y})}});
+ for(const b of list){const y0=CY+.18,{x,z,w,h,d}=b;
+  put('dark',new THREE.BoxGeometry(w+.3,.8,d+.3),x,y0+.4,z);
+  for(let y=3.6;y<h-1.2;y+=3.6)put('trim',new THREE.BoxGeometry(w+.24,.14,d+.24),x,y0+y,z);
+  for(const sx of[-1,1])for(const sz of[-1,1])put('trim',new THREE.BoxGeometry(.4,h-.2,.4),x+sx*(w/2-.05),y0+h/2,z+sz*(d/2-.05));
+  for(const [px,pz,pw,pd] of[[0,-d/2,w+.3,.25],[0,d/2,w+.3,.25],[-w/2,0,.25,d+.3],[w/2,0,.25,d+.3]])put('trim',new THREE.BoxGeometry(pw,.7,pd),x+px,y0+h+.35,z+pz);
+  const n=Math.max(1,Math.floor(w*d/180));for(let i=0;i<n;i++){const ax=x+rnd(-w/3,w/3),az=z+rnd(-d/3,d/3);put('steel',new THREE.BoxGeometry(1.4,.9,1.1),ax,y0+h+.45,az);put('dark',new THREE.CylinderGeometry(.35,.35,.06,12),ax,y0+h+.93,az)}
+  for(let i=0;i<2;i++)put('white',new THREE.CylinderGeometry(.12,.12,1.2,8),x+rnd(-w/3,w/3),y0+h+.6,z+rnd(-d/3,d/3));
+  if(h>14){const tx=x+rnd(-w/4,w/4),tz=z+rnd(-d/4,d/4);put('dark',new THREE.CylinderGeometry(1.2,1.2,2.2,14),tx,y0+h+2.6,tz);put('dark',new THREE.ConeGeometry(1.3,.6,14),tx,y0+h+4,tz);for(const sx of[-1,1])for(const sz of[-1,1])put('steel',new THREE.BoxGeometry(.12,1.5,.12),tx+sx*.8,y0+h+.75,tz+sz*.8);put('steel',new THREE.CylinderGeometry(.04,.04,4,6),x-w/3,y0+h+2,z-d/3)}}
+ const mats={trim:new THREE.MeshStandardMaterial({color:0xd9d2c4,roughness:.75}),dark:new THREE.MeshStandardMaterial({color:0x5a5d63,roughness:.85}),steel:new THREE.MeshStandardMaterial({color:0x9aa2aa,metalness:.6,roughness:.4}),white:new THREE.MeshStandardMaterial({color:0xe8e8e8,roughness:.6})};
+ for(const k in parts){if(!parts[k].length)continue;const geo=mergeGeometries(parts[k].map(g=>g.index?g:g),false);if(!geo)continue;const m=new THREE.Mesh(geo,mats[k]);m.castShadow=true;m.receiveShadow=true;cityG.add(m)}}
+/* ================= water: buoyancy springs, bow spray, wake ================= */
+function boatWater(dt,f,L,Bw,rx,rz,h0,hf,hb,hr,hl){const ty=(h0*2+hf+hb+hr+hl)/6,tp=Math.atan((hf-hb)/(L*2))+boat.v*.006,tr=Math.atan((hr-hl)/(Bw*2))*.9+g.steer*boat.v*.006;
+ if(g.bvy==null){g.bvy=0;g.bp=tp;g.bpv=0;g.br=tr;g.brv=0}
+ g.bvy+=((ty-g.boatY)*16-g.bvy*3.4)*dt;g.boatY+=g.bvy*dt;g.bpv+=((tp-g.bp)*18-g.bpv*3.6)*dt;g.bp+=g.bpv*dt;g.brv+=((tr-g.br)*13-g.brv*2.8)*dt;g.br+=g.brv*dt;
+ const av=Math.abs(boat.v);if(S.area!=='lava'&&!iceOn()){
+  if(av>7&&hf-g.boatY>.1&&Math.random()<dt*5){g.bpv-=.22*av/10;g.bvy+=.35;tmp.set(boat.x+f.x*L,hf+.1,boat.z+f.z*L);splash(tmp,14,1.5)}
+  if(av>2.5){g.sprayT=(g.sprayT||0)-dt;if(g.sprayT<=0){g.sprayT=Math.max(.05,.32-av*.02);for(const s of[-1,1]){tmp.set(boat.x+f.x*L*.75+rx*Bw*s,h0+.05,boat.z+f.z*L*.75+rz*Bw*s);splash(tmp,Math.round(1+av*.4),.5+av*.05)}tmp.set(boat.x-f.x*L*1.1,0,boat.z-f.z*L*1.1);ripple(tmp,.7+av*.09)}}}
+ boatG.position.set(boat.x,g.boatY,boat.z);boatG.rotation.set(g.bp,boat.yaw,g.br,'YXZ')}
+/* ================= wild animals in the hills (away from the road) ================= */
+const ANIM_L=[{k:'Deer',n:5,h:1.45},{k:'Stag',n:3,h:1.9},{k:'Fox',n:4,h:.55},{k:'Wolf',n:2,h:.85},{k:'Horse',n:2,h:1.8},{k:'Cow',n:2,h:1.5},{k:'Alpaca',n:2,h:1.6}];
+const WILD=[];
+function wildOK(x,z){const r=Math.hypot(x,z);if(r<185||r>340)return false;const y=th(x,z);if(y<1||y>24)return false;if(roadClear(x,z))return false;if(Math.abs(th(x+2,z)-y)>1.6||Math.abs(th(x,z+2)-y)>1.6)return false;return true}
+natReady.then(()=>Promise.all(ANIM_L.map(a=>loadGLB(`models/nature/an_${a.k}.glb`).then(r=>{a.r=r})))).then(()=>{
+ for(const a of ANIM_L){if(!a.r)continue;const src=a.r.scene;src.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(src),sc=a.h/Math.max(.01,bb.max.y-bb.min.y);
+  for(let i=0;i<Math.round(a.n*Math.max(.4,NDENS));i++){let x,z,ok=false;for(let k=0;k<60&&!ok;k++){const ang=rnd(0,6.283),r=rnd(195,330);x=Math.cos(ang)*r;z=Math.sin(ang)*r;ok=wildOK(x,z)}if(!ok)continue;
+   const root=SkeletonUtils.clone(src);root.scale.setScalar(sc);root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false}});lakeG.add(root);
+   const mix=new THREE.AnimationMixer(root),acts={};for(const c of a.r.animations)acts[c.name]=mix.clipAction(c);const w={a,root,mix,acts,x,z,yaw:rnd(0,6.283),st:'idle',t:rnd(1,6),cur:null,spd:0};play(w,'Idle');WILD.push(w)}}
+ function play(w,n){const ac=w.acts[n]||w.acts.Idle;if(!ac||w.cur===ac)return;ac.reset().fadeIn(.3).play();if(w.cur)w.cur.fadeOut(.3);w.cur=ac}
+ WILD.play=play});
+function wildTick(dt){if(!WILD.length||S.area!=='lake')return;const px=DRV.on?DRV.x:boat.x,pz=DRV.on?DRV.z:boat.z;
+ for(const w of WILD){const d=Math.hypot(w.x-px,w.z-pz);w.root.visible=d<260;if(d>200){continue}
+  const scared=DRV.on&&d<(w.a.k==='Cow'||w.a.k==='Horse'?7:14)&&w.a.k!=='Wolf';
+  if(scared&&w.st!=='flee'){w.st='flee';w.t=rnd(3,5);w.yaw=Math.atan2(w.x-px,w.z-pz)}
+  w.t-=dt;if(w.t<=0){if(w.st==='walk'){w.st=Math.random()<.5?'eat':'idle';w.t=rnd(3,8)}else{w.st='walk';w.t=rnd(3,7);w.yaw+=rnd(-1.4,1.4)}}
+  const sp=w.st==='flee'?(w.a.h<.9?6:8.5):w.st==='walk'?(w.a.h<.9?1.2:1.5):0;WILD.play(w,w.st==='flee'?'Gallop':w.st==='walk'?'Walk':w.st==='eat'?'Eating':'Idle');
+  if(sp){const nx=w.x+Math.sin(w.yaw)*sp*dt,nz=w.z+Math.cos(w.yaw)*sp*dt;if(wildOK(nx,nz)&&!hitCol(nx,nz,.4)){w.x=nx;w.z=nz}else{w.yaw+=Math.PI*rnd(.5,1);if(w.st==='flee')w.t=Math.min(w.t,.5)}}
+  w.root.position.set(w.x,th(w.x,w.z),w.z);w.root.rotation.y=w.yaw;if(d<120)w.mix.update(dt)}}
+/* ================= better crashes: real car bits, dust, skid marks, dents ================= */
+const SKID=[];{const geo=new THREE.PlaneGeometry(.28,1.2);geo.rotateX(-Math.PI/2);const mat=new THREE.MeshBasicMaterial({color:0x111111,transparent:true,opacity:.55,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
+ for(let i=0;i<80;i++){const m=new THREE.Mesh(geo,mat.clone());m.visible=false;scene.add(m);SKID.push({m,t:0})}}
+let skI=0,skT=0;function skidAt(x,z,yaw){const s=SKID[skI++%SKID.length];s.m.position.set(x,surfY(x,z)+.03,z);s.m.rotation.y=yaw;s.m.visible=true;s.t=12;s.m.material.opacity=.55}
+function crashBits(av){const fx=Math.sin(DRV.yaw),fz=Math.cos(DRV.yaw),x=DRV.x+fx*1.8,z=DRV.z+fz*1.8,y=DRV.y,pc=PAINTS[S.paint]||0x888888,n=Math.min(16,4+Math.round(av/2));
+ for(let i=0;i<n;i++){const d=DEB[debI++%DEB.length],k=i%4;d.m.geometry=DEBG[k];d.m.material.color.set(k===0?pc:k===1?0x1a1a1a:k===2?0xbfe6ff:0xd8dde2);d.m.material.transparent=k===2;d.m.material.opacity=k===2?.75:1;d.m.material.metalness=k===3?.9:.3;
+  d.m.position.set(x+rnd(-.7,.7),y+rnd(.3,1),z+rnd(-.7,.7));d.v.set(rnd(-4,4)+fx*av*.12,rnd(2.5,6.5),rnd(-4,4)+fz*av*.12);d.w.set(rnd(-10,10),rnd(-10,10),rnd(-10,10));d.t=rnd(5,9);d.m.visible=true}
+ for(let i=0;i<6;i++){const p=SMOKE[smI++%SMOKE.length];p.s.material.color.set(0xb8a888);p.s.position.set(x+rnd(-1,1),y+.4,z+rnd(-1,1));p.t=1.6;p.s.visible=true}
+ if(DRV.car&&!DRV.car.K.two){const g0=DRV.car.g;g0.userData.dent=Math.min(.12,(g0.userData.dent||0)+av*.004);g0.scale.set(1,1-g0.userData.dent*.4,1-g0.userData.dent)}}
+const DEBG=[new THREE.BoxGeometry(.5,.08,.22),new THREE.BoxGeometry(.22,.22,.12),new THREE.PlaneGeometry(.14,.1),new THREE.CylinderGeometry(.18,.18,.04,14)];
+function crash2Tick(dt){for(const s of SKID){if(!s.m.visible)continue;s.t-=dt;s.m.material.opacity=Math.min(.55,s.t/12*.55);if(s.t<=0)s.m.visible=false}
+ if(DRV.on&&DRV.mode==='car'&&DRV.car&&!DRV.car.K.two){skT-=dt;const av=Math.abs(DRV.v),hard=(Math.abs(DRV.slip||0)>.2&&av>5)||(keys.Space&&av>6)||(Math.abs(DRV.spin||0)>.3&&av>3)||(av>10&&Math.abs(g.steerC||0)>.8);
+  if(hard&&skT<=0){skT=.05;const fx=Math.sin(DRV.yaw),fz=Math.cos(DRV.yaw),rx=Math.cos(DRV.yaw),rz=-Math.sin(DRV.yaw),K=DRV.car.K;for(const s of[-1,1])skidAt(DRV.x-fx*K.L*.32+rx*s*K.W*.38,DRV.z-fz*K.L*.32+rz*s*K.W*.38,DRV.yaw)}}
+ for(const d of DEB){if(d.m.visible&&d.m.geometry===DEBG[2])d.m.material.emissive?.setScalar(Math.max(0,Math.sin(t*20+d.m.position.x*9))*.5)}}
 
 /* ================= go ================= */
 $('#unstuck').addEventListener('click',e=>{e.stopPropagation();const T=(n,f)=>{try{f()}catch(err){reportErr&&reportErr('unstuck '+n,err)}};
@@ -3213,7 +3392,7 @@ let last=performance.now();
 const ERRS=new Set();function reportErr(where,e){const m=(e&&e.message)||String(e),k=where+m;if(ERRS.has(k)||ERRS.size>6)return;ERRS.add(k);let b=document.getElementById('errbox');if(!b){b=document.createElement('div');b.id='errbox';b.style.cssText='position:fixed;left:10px;bottom:10px;max-width:46vw;z-index:99999;background:rgba(150,20,20,.92);color:#fff;font:12px/1.35 monospace;padding:8px 10px;border-radius:8px;pointer-events:none;white-space:pre-wrap';document.body.appendChild(b)}const ln=((e&&e.stack)||'').split('\n').find(l=>/index|html|<anonymous>/.test(l))||'';b.textContent+=(b.textContent?'\n':'')+'⚠ '+where+': '+m+(ln?'\n   '+ln.trim().slice(0,140):'');console.error(where,e)}
 addEventListener('error',ev=>reportErr('page',ev.error||ev.message));addEventListener('unhandledrejection',ev=>reportErr('promise',ev.reason));
 const GT=(n,f)=>{try{f()}catch(e){reportErr(n,e)}};
-renderer.setAnimationLoop(now=>{const dt=Math.min(.05,(now-last)/1000);last=now;GT('ex2',()=>ex2Tick(dt));GT('ex3',()=>ex3Tick(dt));GT('ex4',()=>ex4Tick(dt));GT('crash',()=>crashTick(dt));GT('police',()=>{wantedTick(dt);thiefTick(dt)});GT('gym',()=>gymTick(dt));GT('prog',()=>progTick(dt));GT('time',()=>timeTick(dt));GT('tour',()=>tourTick(dt));GT('deliv',()=>delivTick(dt));if(BZ.on){GT('biz',()=>bizUpdate(dt));GT('bizdraw',()=>{const rp=composer.passes[0];rp.scene=BZ.cur.scene;rp.camera=BZ.cur.cam;try{composer.render(dt)}finally{rp.scene=scene;rp.camera=camera}})}else{if(!PH.on){GT('update',()=>update(dt));GT('skp',()=>skpTick(dt));GT('traffic',()=>trafficTick(dt))}GT('draw',()=>composer.render(dt));if(PH.snap){PH.snap=false;GT('photo',()=>photoSnap())}}if(LATE.prev)GT('prev',()=>prevRender(dt))});
+renderer.setAnimationLoop(now=>{const dt=Math.min(.05,(now-last)/1000);last=now;GT('ex2',()=>ex2Tick(dt));GT('ex3',()=>ex3Tick(dt));GT('ex4',()=>ex4Tick(dt));GT('crash',()=>{crashTick(dt);crash2Tick(dt)});GT('wild',()=>wildTick(dt));GT('police',()=>{wantedTick(dt);thiefTick(dt)});GT('gym',()=>gymTick(dt));GT('prog',()=>progTick(dt));GT('time',()=>timeTick(dt));GT('tour',()=>tourTick(dt));GT('deliv',()=>delivTick(dt));if(CUT.on){GT('cut',()=>cutTick(dt));GT('cutdraw',()=>{if(!CUT.on)return;const rp=composer.passes[0];rp.scene=CUT.scene;rp.camera=CUT.cam;try{composer.render(dt)}finally{rp.scene=scene;rp.camera=camera}});if(!PH.on){GT('update',()=>update(dt))}}else if(BZ.on){GT('biz',()=>bizUpdate(dt));GT('bizdraw',()=>{const rp=composer.passes[0];rp.scene=BZ.cur.scene;rp.camera=BZ.cur.cam;try{composer.render(dt)}finally{rp.scene=scene;rp.camera=camera}})}else{if(!PH.on){GT('update',()=>update(dt));GT('skp',()=>skpTick(dt));GT('traffic',()=>trafficTick(dt))}GT('draw',()=>composer.render(dt));if(PH.snap){PH.snap=false;GT('photo',()=>photoSnap())}}if(LATE.prev)GT('prev',()=>prevRender(dt))});
 </script>
-<div style="position:fixed;left:6px;bottom:4px;font:11px sans-serif;color:#fff;opacity:.35;z-index:5;pointer-events:none">v41</div>
+<div style="position:fixed;left:6px;bottom:4px;font:11px sans-serif;color:#fff;opacity:.35;z-index:5;pointer-events:none">v46</div>
 </body></html>
