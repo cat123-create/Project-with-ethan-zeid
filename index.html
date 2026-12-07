@@ -90,6 +90,8 @@ h3{font:400 22px/1.2 'Lilita One',sans-serif;margin:14px 0 4px}
 #dhud{position:fixed;inset:0;pointer-events:none;z-index:2}#dhud[hidden],#cmodal[hidden]{display:none}
 .dsp{position:absolute;right:22px;bottom:22px;background:#000a;border-radius:16px;padding:8px 18px;text-align:center;font-weight:800}.dsp b{font:400 44px/1 'Lilita One',sans-serif;display:block}.dsp small{color:#9fb2b5}
 body.onland #hint,body.onland #prompt{display:none}
+#hospov:not([hidden]),#gymov:not([hidden]){display:flex}
+
 #dtip{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);font-size:20px;font-weight:800;text-shadow:0 2px 4px #000c;white-space:nowrap}
 #cmodal{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:min(480px,92vw);max-height:84vh;overflow:auto;background:#122129f4;border:2px solid #2a4553;border-radius:18px;padding:16px;z-index:7}#cmodal h2{font:400 30px 'Lilita One',sans-serif;margin:0 0 4px;color:#ffd166}
 #bhud{position:fixed;inset:0;pointer-events:none;z-index:3;font-weight:700}
@@ -155,7 +157,7 @@ body.onland #hint,body.onland #prompt{display:none}
     <li><kbd>B</kbd> shop and permits &nbsp; <kbd>J</kbd> journal &nbsp; <kbd>F</kbd> summon a boss &nbsp; <kbd>Esc</kbd> pause</li>
   </ul>
   <button id="play" disabled>Loading 3D…</button>
-  <div style="opacity:.45;font-size:12px;margin-top:6px">version 37</div>
+  <div style="opacity:.45;font-size:12px;margin-top:6px">version 38</div>
   <button id="unstuck" style="display:block;margin:10px auto 0;background:#2b3442;color:#fff;border:1px solid #556;border-radius:10px;padding:8px 14px;font-weight:700;cursor:pointer">Stuck? Click here</button>
   <p id="note">Best on a computer with a mouse. 3D nature, characters and animations by Quaternius (CC0).</p>
 </div></div>
@@ -2937,7 +2939,7 @@ const HOSP={x:-99,z:535,t:0,max:0,out:false};
  signMesh('HOSPITAL',9,1.4,fx+.45,CY+hh-1.6,hz+2.5,Math.PI/2);addSpot({id:'hospital',name:'🏥 Hospital',x:HOSP.x,z:HOSP.z})}
 {const c=CARS.find(c=>c.kind==='skate');if(c){c.cost=60;c.txt='Cheap and fun, but if you fall you get hurt and need the hospital!'}}
 const hpEl=document.createElement('span');hpEl.className='chip';hpEl.id='hpchip';hpEl.hidden=true;$('#coords').before(hpEl);
-const hosOv=document.createElement('div');hosOv.id='hospov';hosOv.hidden=true;hosOv.style.cssText='position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;flex-direction:column;background:rgba(235,245,250,.88);color:#16323a;font:400 46px Lilita One,sans-serif;pointer-events:none;text-align:center';document.body.appendChild(hosOv);
+const hosOv=document.createElement('div');hosOv.id='hospov';hosOv.hidden=true;hosOv.style.cssText='position:fixed;inset:0;z-index:40;align-items:center;justify-content:center;flex-direction:column;background:rgba(235,245,250,.88);color:#16323a;font:400 46px Lilita One,sans-serif;pointer-events:none;text-align:center';document.body.appendChild(hosOv);
 let skLastV=0,skLastYaw=0,hurtWarn=0;
 function skateFall(){DRV.v=0;getOutCar();DRV.animOv={name:'Hit_Chest',t:1.3};const was=S.hurt;S.hurt=Math.max(5,(was??rnd(80,90))-(was!=null?rnd(12,22):0));
  say('💥 You fell off your skateboard and got hurt! Go to the 🏥 Hospital in the city',5);toast('💥 Ouch! You fell',`❤️ Health ${Math.round(S.hurt)} · you walk slowly until you heal`);try{sfx('splash')}catch(e){}save()}
@@ -3013,7 +3015,7 @@ function rebuildLooks(){try{if(LATE.look)LATE.look()}catch(e){}try{if(DRV.wc)set
  const db=new THREE.Group();const bar=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,5,10),steel);bar.rotation.z=Math.PI/2;db.add(bar);for(const s of[-1,1]){const pl=new THREE.Mesh(new THREE.CylinderGeometry(1.3,1.3,.6,20),steel);pl.rotation.z=Math.PI/2;pl.position.x=s*2.3;db.add(pl)}db.position.set(gx,CY+9.4,gz);db.rotation.y=Math.PI/2;cityG.add(db);
  addSpot({id:'gym',name:'🏋️ Gym',x:fx-6,z:gz})}
 const GYM={on:false,t:0,reps:0,el:null};
-GYM.el=document.createElement('div');GYM.el.hidden=true;GYM.el.style.cssText='position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;flex-direction:column;background:rgba(20,24,30,.82);color:#fff;font:400 54px Lilita One,sans-serif;pointer-events:none;text-align:center';document.body.appendChild(GYM.el);
+GYM.el=document.createElement('div');GYM.el.id='gymov';GYM.el.hidden=true;GYM.el.style.cssText='position:fixed;inset:0;z-index:40;align-items:center;justify-content:center;flex-direction:column;background:rgba(20,24,30,.82);color:#fff;font:400 54px Lilita One,sans-serif;pointer-events:none;text-align:center';document.body.appendChild(GYM.el);
 function gymModal(){const mem=S.gymMember;return `<h2>🏋️ Iron Gym</h2><p class="mnote">Work out to change your body from Big to Fit to Buff. Each workout: smash <b>Space</b> as fast as you can for 8 seconds. More reps = more muscle!</p><p class="mnote">Your body right now: <b>${fitName()}</b> · progress ${Math.round((fitV()+1)/2*100)}%</p>`+
  (mem?rcard('💪','Work out','Free for members','<button data-gym="go">Start workout</button>'):rcard('🎟️','Gym membership','Pay once, work out forever',`<button data-gym="buy" ${S.coins<150?'disabled':''}>150 coins</button>`))}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-gym]');if(!b||b.disabled)return;if(b.dataset.gym==='buy'){if(S.coins<150)return;S.coins-=150;S.gymMember=1;save();renderUI();cmodal('gym');return}
@@ -3037,5 +3039,5 @@ addEventListener('error',ev=>reportErr('page',ev.error||ev.message));addEventLis
 const GT=(n,f)=>{try{f()}catch(e){reportErr(n,e)}};
 renderer.setAnimationLoop(now=>{const dt=Math.min(.05,(now-last)/1000);last=now;GT('ex2',()=>ex2Tick(dt));GT('ex3',()=>ex3Tick(dt));GT('ex4',()=>ex4Tick(dt));GT('gym',()=>gymTick(dt));GT('prog',()=>progTick(dt));GT('time',()=>timeTick(dt));GT('tour',()=>tourTick(dt));GT('deliv',()=>delivTick(dt));if(BZ.on){GT('biz',()=>bizUpdate(dt));GT('bizdraw',()=>{const rp=composer.passes[0];rp.scene=BZ.cur.scene;rp.camera=BZ.cur.cam;try{composer.render(dt)}finally{rp.scene=scene;rp.camera=camera}})}else{if(!PH.on){GT('update',()=>update(dt));GT('skp',()=>skpTick(dt));GT('traffic',()=>trafficTick(dt))}GT('draw',()=>composer.render(dt));if(PH.snap){PH.snap=false;GT('photo',()=>photoSnap())}}if(LATE.prev)GT('prev',()=>prevRender(dt))});
 </script>
-<div style="position:fixed;left:6px;bottom:4px;font:11px sans-serif;color:#fff;opacity:.35;z-index:5;pointer-events:none">v37</div>
+<div style="position:fixed;left:6px;bottom:4px;font:11px sans-serif;color:#fff;opacity:.35;z-index:5;pointer-events:none">v38</div>
 </body></html>
