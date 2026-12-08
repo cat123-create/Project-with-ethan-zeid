@@ -157,7 +157,7 @@ body.onland #hint,body.onland #prompt{display:none}
     <li><kbd>B</kbd> shop and permits &nbsp; <kbd>J</kbd> journal &nbsp; <kbd>F</kbd> summon a boss &nbsp; <kbd>Esc</kbd> pause</li>
   </ul>
   <button id="play" disabled>Loading 3D…</button>
-  <div style="opacity:.45;font-size:12px;margin-top:6px">version 61</div>
+  <div style="opacity:.45;font-size:12px;margin-top:6px">version 62</div>
   <button id="unstuck" style="display:block;margin:10px auto 0;background:#2b3442;color:#fff;border:1px solid #556;border-radius:10px;padding:8px 14px;font-weight:700;cursor:pointer">Stuck? Click here</button>
   <p id="note">Best on a computer with a mouse. 3D nature, characters and animations by Quaternius (CC0).</p>
 </div></div>
@@ -1240,7 +1240,7 @@ function filterText(str){const parts=str.split(/(\s+)/);let bad=false;
  return{text:parts.join(''),bad}}
 function openChat(){chatOpen=true;mouseDown=false;if(g.mode==='charge')g.mode='idle';for(const k in keys)keys[k]=false;const i=$('#cin');i.style.display='block';i.value='';if(document.pointerLockElement)document.exitPointerLock();$('#start').hidden=true;renderChat();setTimeout(()=>i.focus(),0)}
 function closeChat(){const i=$('#cin');i.style.display='none';i.blur();chatOpen=false;renderChat();lock()}
-$('#cin').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){const v=e.target.value.trim();if(v){const f=filterText(v);chat(S.look.name||'You',f.text,'#ffffff');npcReply(v,f.bad)}closeChat()}else if(e.key==='Escape'){closeChat()}});
+$('#cin').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){const v=e.target.value.trim();if(v){const f=filterText(v);chat(S.look.name||'You',f.text,'#ffffff');npcReply(v,f.bad);if(f.bad&&isSwear(v))setTimeout(()=>{try{swatRaid()}catch(e){reportErr('raid',e)}},400)}closeChat()}else if(e.key==='Escape'){closeChat()}});
 /* ================= fisher chat brain: real replies, no repeats ================= */
 const RECENT={};function freshLine(key,arr){const r=RECENT[key]||(RECENT[key]=[]);let opts=arr.filter(x=>!r.includes(x));if(!opts.length){r.length=0;opts=arr}const v=pick(opts);r.push(v);while(r.length>Math.max(1,Math.floor(arr.length*.7)))r.shift();return v}
 const CHATMEM={topic:null,lastNpc:null,asked:null,t:0};
@@ -2233,7 +2233,7 @@ function canWalk(x,z){if(Math.hypot(x,z)>780)return false;if(onPier(x,z))return 
  const gx=th(x+1,z)-th(x-1,z),gz=th(x,z+1)-th(x,z-1);if(Math.hypot(gx,gz)/2>1.15)return false;
  for(const b of BLD)if(x>b.x0-.35&&x<b.x1+.35&&z>b.z0-.35&&z<b.z1+.35)return false;if(hitCol(x,z,.3))return false;if(typeof pedAt==='function'&&pedAt(x,z,.6))return false;
  if(DRV.car){const p=DRV.park,K=DRV.car.K,dx=x-p.x,dz=z-p.z,lz=dx*Math.sin(p.yaw)+dz*Math.cos(p.yaw),lx=dx*Math.cos(p.yaw)-dz*Math.sin(p.yaw);if(Math.abs(lz)<K.L/2+.2&&Math.abs(lx)<K.W/2+.2)return false}return !trafficBlocks(x,z,1.7)}
-function walkUpdate(dt,ui){if((DRV.animOv&&DRV.animOv.t>0)||GYM.on||(typeof SF!=='undefined'&&SF.on))ui=true;const fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);let mx=0,mz=0;
+function walkUpdate(dt,ui){if((DRV.animOv&&DRV.animOv.t>0)||GYM.on||(typeof SF!=='undefined'&&SF.on)||(typeof RAID!=='undefined'&&RAID.on&&RAID.phase==='pile'))ui=true;const fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);let mx=0,mz=0;
  if(!ui){if(keys.KeyW||keys.ArrowUp){mx+=fx;mz+=fz}if(keys.KeyS||keys.ArrowDown){mx-=fx;mz-=fz}if(keys.KeyD||keys.ArrowRight){mx+=rx;mz+=rz}if(keys.KeyA||keys.ArrowLeft){mx-=rx;mz-=rz}}
  const l=Math.hypot(mx,mz),run=!!(keys.ShiftLeft||keys.ShiftRight),sp=(run&&S.hurt==null?8.5:4.6)*(DRV.fast>0?1.4:1)*(S.hurt!=null?.45:1)*fitSpd();let moving=false;
  if(l>0){const nx=DRV.x+mx/l*sp*dt,nz=DRV.z+mz/l*sp*dt;if(canWalk(nx,nz)){DRV.x=nx;DRV.z=nz;moving=true}else if(canWalk(nx,DRV.z)){DRV.x=nx;moving=true}else if(canWalk(DRV.x,nz)){DRV.z=nz;moving=true}
@@ -3312,7 +3312,7 @@ function busted(){const st=S.wanted;caughtT=0;S.wanted=0;JAIL.fine=Math.min(S.co
 
 /* ================= world map (K) ================= */
 const WMAP={on:false};{const d=document.createElement('div');d.id='wmap';d.hidden=true;d.style.cssText='position:fixed;inset:0;z-index:45;background:rgba(8,12,18,.82);align-items:center;justify-content:center;flex-direction:column;gap:8px';
- d.innerHTML='<div style="display:flex;gap:10px;align-items:center"><div style="font:400 32px Lilita One,sans-serif;color:#ffd166">🗺️ World Map <span style="font-size:14px;opacity:.6">v61</span></div><input id="wmaps" placeholder="🔎 Search: skatepark, gym, bank..." autocomplete="off" style="font:800 17px Nunito,sans-serif;padding:9px 14px;border-radius:12px;border:2px solid #ffd166;background:#11161d;color:#fff;width:300px;outline:none"><button id="wmapx" style="font:800 17px Nunito,sans-serif;padding:9px 16px;border-radius:12px;border:0;background:#ff6a5a;color:#fff;cursor:pointer">✕ Close</button></div><div style="display:flex;gap:12px;align-items:flex-start"><canvas id="wmapc" width="1100" height="1300" style="background:#4f7a3a;height:min(80vh,1300px);aspect-ratio:1100/1300;border-radius:18px;box-shadow:0 10px 40px #0008;cursor:pointer"></canvas><div id="wmapr" style="width:250px;max-height:80vh;overflow:auto;display:flex;flex-direction:column;gap:6px"></div></div><div style="font:800 14px Nunito,sans-serif;color:#cfd8e3">Click a place to set a 📍 GPS marker · Esc or K to close</div>';d.style.display='none';document.body.appendChild(d);WMAP.el=d;WMAP.cv=d.querySelector('canvas')}
+ d.innerHTML='<div style="display:flex;gap:10px;align-items:center"><div style="font:400 32px Lilita One,sans-serif;color:#ffd166">🗺️ World Map <span style="font-size:14px;opacity:.6">v62</span></div><input id="wmaps" placeholder="🔎 Search: skatepark, gym, bank..." autocomplete="off" style="font:800 17px Nunito,sans-serif;padding:9px 14px;border-radius:12px;border:2px solid #ffd166;background:#11161d;color:#fff;width:300px;outline:none"><button id="wmapx" style="font:800 17px Nunito,sans-serif;padding:9px 16px;border-radius:12px;border:0;background:#ff6a5a;color:#fff;cursor:pointer">✕ Close</button></div><div style="display:flex;gap:12px;align-items:flex-start"><canvas id="wmapc" width="1100" height="1300" style="background:#4f7a3a;height:min(80vh,1300px);aspect-ratio:1100/1300;border-radius:18px;box-shadow:0 10px 40px #0008;cursor:pointer"></canvas><div id="wmapr" style="width:250px;max-height:80vh;overflow:auto;display:flex;flex-direction:column;gap:6px"></div></div><div style="font:800 14px Nunito,sans-serif;color:#cfd8e3">Click a place to set a 📍 GPS marker · Esc or K to close</div>';d.style.display='none';document.body.appendChild(d);WMAP.el=d;WMAP.cv=d.querySelector('canvas')}
 const MAPX=[-360,360],MAPZ=[-300,720],mapP=(x,z)=>[(x-MAPX[0])/(MAPX[1]-MAPX[0])*1100,(z-MAPZ[0])/(MAPZ[1]-MAPZ[0])*1300];
 const MAPICON={dealer:'🚗',gas:'⛽',spice:'🧂',race:'🏁',bank:'🏦',clothes:'👕',museum:'🏛️',hospital:'🏥',jail:'🚔',gym:'🏋️',seaplane:'✈️',wash:'🧽',hotel:'🏨',saves:'💾',park:'🌳'};
 function drawWorldMap(){const c=WMAP.cv.getContext('2d');c.clearRect(0,0,1100,1300);c.fillStyle='#4f7a3a';c.fillRect(0,0,1100,1300);
@@ -4043,6 +4043,63 @@ Promise.all([natReady,charReady,typeof suReady!=='undefined'?suReady:null]).then
  try{for(const k in FORSALE)if(FORSALE[k])FORSALE[k].userData.want=false}catch(e){}for(const s of SPR){if(s.userData.keepFar||s.userData.lbl||s.parent!==cityG)continue;const d=Math.hypot(s.position.x-x,s.position.z-z);s.visible=d<26&&(s.userData.want!==false)}},300);
  setInterval(()=>{SPR=null},10000)}
 
+/* ================= v62: swear in chat → SWAT raid (helicopters, cop cars, dogpile, jail) ================= */
+const RAID={on:false,t:0,objs:[]};window.__RAID=RAID;
+function makeHeli(){const g=new THREE.Group(),body=new THREE.MeshStandardMaterial({color:0x1a2230,metalness:.4,roughness:.4}),glass=new THREE.MeshStandardMaterial({color:0x6a9ab8,metalness:.6,roughness:.1,transparent:true,opacity:.7}),white=new THREE.MeshStandardMaterial({color:0xf4f4f4,roughness:.5});
+ const b=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),body);b.scale.set(1.5,1.3,2.6);g.add(b);const gl=new THREE.Mesh(new THREE.SphereGeometry(1,16,12,0,Math.PI*2,0,Math.PI/2),glass);gl.scale.set(1.3,1.1,1.4);gl.rotation.x=Math.PI/2.4;gl.position.set(0,.2,1.6);g.add(gl);
+ const st=new THREE.Mesh(new THREE.BoxGeometry(3.04,.5,3.2),white);st.position.set(0,-.1,0);st.scale.set(1,1,1);g.add(st);
+ const tail=new THREE.Mesh(new THREE.CylinderGeometry(.18,.4,5,10),body);tail.rotation.x=Math.PI/2;tail.position.set(0,.4,-4.4);g.add(tail);const fin=new THREE.Mesh(new THREE.BoxGeometry(.1,1.4,.8),body);fin.position.set(0,1,-6.8);g.add(fin);
+ const tr=new THREE.Group();tr.position.set(.2,1,-6.8);g.add(tr);for(let i=0;i<2;i++){const bl=new THREE.Mesh(new THREE.BoxGeometry(.05,1.6,.15),FAC.dark);bl.rotation.x=i*Math.PI/2;tr.add(bl)}
+ const mr=new THREE.Group();mr.position.y=1.55;g.add(mr);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.5,10),FAC.dark);hub.position.y=-.2;mr.add(hub);for(let i=0;i<4;i++){const bl=new THREE.Mesh(new THREE.BoxGeometry(.3,.05,9),FAC.dark);bl.rotation.y=i*Math.PI/4*2/2+i*Math.PI/4;mr.add(bl)}
+ for(const s of[-1,1]){const sk=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,4),FAC.steel);sk.position.set(s*1.2,-1.5,.2);g.add(sk);for(const z of[-1,1.2]){const l=new THREE.Mesh(new THREE.BoxGeometry(.08,.6,.08),FAC.steel);l.position.set(s*1.1,-1.15,z);g.add(l)}}
+ const beam=new THREE.Mesh(new THREE.ConeGeometry(4,14,20,1,true),new THREE.MeshBasicMaterial({color:0xfff6c0,transparent:true,opacity:.12,depthWrite:false,side:THREE.DoubleSide}));beam.position.y=-8.5;g.add(beam);
+ const lt=new THREE.Mesh(new THREE.SphereGeometry(.15,8,6),new THREE.MeshBasicMaterial({color:0xff2020}));lt.position.set(0,-1.2,-1);g.add(lt);
+ g.traverse(o=>{if(o.isMesh&&o!==beam)o.castShadow=true});return {g,mr,tr,lt}}
+const MILDW=new Set(['idiot','stupid','loser','hell','damn','crap','wtf','stfu','boob','boobs','sex']);
+function isSwear(str){const ws=str.split(/\s+/).map(norm).filter(Boolean);if(ws.some(w=>isBad(w)&&!MILDW.has(w)&&!MILDW.has(w.replace(/(.)\1+/g,'$1'))))return true;const run=ws.filter(w=>w.length===1).join('');return run.length>=3&&isBad(run)&&!MILDW.has(run)}
+function swatRaid(){if(RAID.on||JAIL.t>0)return;if(!DRV.on){S.coins=Math.max(0,S.coins-50);renderUI();toast('🚁 The Coast Guard heard that!','Watch your language! -50 coins','#ff8a7a');try{sfx('siren')}catch(e){}return}
+ try{if(SF.on)sfStop()}catch(e){}try{if(GYM.on){GYM.on=false;GYM.el.hidden=true}}catch(e){}
+ const P={x:DRV.x,z:DRV.z};Object.assign(RAID,{on:true,phase:'chase',t:0,tp:0,P,objs:[],cars:[],helis:[],swat:[],fade:null,far:0,said:0,prevView:S.view});
+ toast('🚨 WATCH YOUR LANGUAGE!','The SWAT team is coming for you. Only a really fast getaway can save you…','#ff8a7a');try{sfx('siren')}catch(e){}
+ const fx=Math.sin(DRV.vdir||DRV.yaw||0),fz=Math.cos(DRV.vdir||DRV.yaw||0);
+ for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4,c=makePoliceCar();cityG.add(c.g);RAID.objs.push(c.g);const x=P.x+Math.cos(a)*75+fx*30,z=P.z+Math.sin(a)*75+fz*30;RAID.cars.push({c,x,z,a})}
+ for(let i=0;i<2;i++){const h=makeHeli();cityG.add(h.g);RAID.objs.push(h.g);const side=i?1:-1;RAID.helis.push({h,side,x:P.x+side*120,y:surfY(P.x,P.z)+60,z:P.z-80,drop:0})}
+ if(CH.ok)for(let i=0;i<6;i++){const c=makeChar({body:0,skin:Math.floor(rnd(0,5)),hairc:6,shirt:6,pants:3,hat:8,hatc:4,beard:false,hair:1});c.root.visible=false;cityG.add(c.root);RAID.objs.push(c.root);
+  const rope=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color:0x222222}));rope.visible=false;rope.frustumCulled=false;cityG.add(rope);RAID.objs.push(rope);
+  RAID.swat.push({c,rope,heli:i%2,k:Math.floor(i/2),ang:i*1.047+rnd(-.2,.2),st:'wait',x:0,y:0,z:0,t:0})}}
+const HELI_SPD=54,COP_SPD=28,SWAT_SPD=9.6;
+function raidEnd(){for(const o of RAID.objs)cityG.remove(o);RAID.on=false;xchip('xraid',null)}
+function raidTick(dt){if(!RAID.on)return;const R=RAID,t=(R.t+=dt),fl=Math.sin(t*18)>0;
+ if(R.phase==='chase'){const px=DRV.x,pz=DRV.z,pv=Math.abs(DRV.v||0);
+  /* cops race toward you */
+  for(const o of R.cars){const dx=px-o.x,dz=pz-o.z,d=Math.hypot(dx,dz);if(d>3.4){const st=Math.min(d-3.4,COP_SPD*dt);o.x+=dx/d*st;o.z+=dz/d*st}o.c.g.position.set(o.x,surfY(o.x,o.z),o.z);o.c.g.rotation.y=Math.atan2(dx,dz);o.c.bar[0].color.setRGB(fl?3:.3,0,0);o.c.bar[1].color.setRGB(0,0,fl?.3:3)}
+  /* helicopters follow you from the sky */
+  let near=1e9;for(const H of R.helis){const tx=px+H.side*5,tz=pz+H.side*2,ty=surfY(px,pz)+15,dx=tx-H.x,dz=tz-H.z,d=Math.hypot(dx,dz);if(d>.5){const st=Math.min(d,HELI_SPD*dt);H.x+=dx/d*st;H.z+=dz/d*st}H.y=lerp(H.y,ty,1-Math.exp(-dt*1.2));
+   H.h.g.position.set(H.x,H.y,H.z);H.h.g.rotation.set(-Math.min(.3,d/150),Math.atan2(dx,dz),Math.sin(t*1.1)*.04);H.h.mr.rotation.y+=dt*38;H.h.tr.rotation.x+=dt*50;H.h.lt.material.color.setRGB(fl?3:.2,0,0);near=Math.min(near,Math.hypot(px-H.x,pz-H.z));
+   if(t>3.5&&d<20&&!H.drop){H.drop=1;R.swat.filter(s=>s.heli===R.helis.indexOf(H)).forEach((s,k)=>{s.st='rope';s.t=-k*.4;s.x=H.x+(k-1)*.7;s.z=H.z})}}
+  /* SWAT slide down and chase you on foot */
+  for(const s of R.swat){const c=s.c;if(s.st==='wait'){c.root.visible=false;continue}c.root.visible=true;s.t+=dt;const H=R.helis[s.heli];
+   if(s.st==='rope'){if(s.t<0){c.root.visible=false;continue}const gy=surfY(s.x,s.z),k=Math.min(1,s.t/1.2);s.y=lerp(H.y-1.6,gy,k);c.root.position.set(s.x,s.y,s.z);charPlay(c,'Jump_Loop',.1);s.rope.visible=true;const pa=s.rope.geometry.attributes.position;pa.setXYZ(0,s.x,H.y-1.2,s.z);pa.setXYZ(1,s.x,s.y+1.8,s.z);pa.needsUpdate=true;if(k>=1){s.st='run';s.rope.visible=false}}
+   else if(s.st==='run'){const dx=px-s.x,dz=pz-s.z,d=Math.hypot(dx,dz),st=Math.min(d,SWAT_SPD*dt);s.x+=dx/d*st;s.z+=dz/d*st;c.root.position.set(s.x,surfY(s.x,s.z),s.z);c.root.rotation.set(0,Math.atan2(dx,dz),0);charPlay(c,'Sprint_Loop',.15);if(d<1.3)R.caught=1}
+   charTick(c,dt)}
+  if(R.cars.some(o=>Math.hypot(px-o.x,pz-o.z)<3.6)&&pv<14)R.caught=1;
+  /* escape: stay far from both helicopters for 3 seconds */
+  if(near>170){R.far+=dt}else R.far=Math.max(0,R.far-dt*2);
+  xchip('xraid',R.far>0?`🚁 Getting away… ${Math.max(0,3-R.far).toFixed(1)} s`:`🚨 SWAT RAID! Nearest helicopter ${Math.round(near)} m · get 170 m away!`);
+  if(R.far>=3){raidEnd();S.wanted=Math.max(S.wanted||0,2);toast('🏎️ YOU ESCAPED THE SWAT TEAM!','Unbelievable driving! The police are still looking for you…');try{addXP(50)}catch(e){}renderUI();return}
+  if(R.caught){R.phase='pile';R.tp=0;R.P={x:px,z:pz,y:surfY(px,pz)};if(DRV.mode==='car')getOutCar();DRV.x=px;DRV.z=pz;DRV.v=0;S.view='third';pitch=-.35;
+   for(const s of R.swat){if(s.st!=='run'){s.st='run';const a=s.ang;s.x=px+Math.cos(a)*3;s.z=pz+Math.sin(a)*3}}}
+  return}
+ /* dogpile */
+ const P=R.P,tp=(R.tp+=dt);DRV.x=P.x;DRV.z=P.z;DRV.v=0;
+ for(const H of R.helis){H.h.mr.rotation.y+=dt*38;H.h.tr.rotation.x+=dt*50;H.y=lerp(H.y,P.y+15,1-Math.exp(-dt));H.x=lerp(H.x,P.x+H.side*5,1-Math.exp(-dt*2));H.z=lerp(H.z,P.z+H.side*2,1-Math.exp(-dt*2));H.h.g.position.set(H.x,H.y,H.z)}
+ for(const o of R.cars){o.c.bar[0].color.setRGB(fl?3:.3,0,0);o.c.bar[1].color.setRGB(0,0,fl?.3:3)}
+ R.swat.forEach((s,i)=>{const c=s.c;c.root.visible=true;s.rope.visible=false;const tj=tp-i*.22;const ex=s.x,ez=s.z,px2=P.x+Math.cos(s.ang)*.35,pz2=P.z+Math.sin(s.ang)*.35,ty=P.y+.35+i*.42;
+  if(tj<0){c.root.position.set(ex,surfY(ex,ez),ez);charPlay(c,'Sprint_Loop',.15)}else{const k=clamp(tj/.5,0,1);c.root.position.set(lerp(ex,px2,k),lerp(surfY(ex,ez),ty,k)+Math.sin(k*Math.PI)*1.6,lerp(ez,pz2,k));c.root.rotation.set(-Math.PI/2*k,s.ang+Math.PI/2+i*.7,0);charPlay(c,k<1?'Jump_Loop':'Idle_Loop',.1)}charTick(c,dt)});
+ const w=DRV.wc;if(w){w.root.rotation.set(-Math.PI/2,DRV.wyaw||0,0);w.root.position.y=P.y+.25}
+ if(!R.said){R.said=1;xchip('xraid',null);say('😵 OOF! DOGPILE!',2.5);try{sfx('splash')}catch(e){}}
+ if(tp>2.6&&!R.fade){R.fade=document.createElement('div');R.fade.style.cssText='position:fixed;inset:0;z-index:70;background:#000;opacity:0;transition:opacity .8s;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#fff;font:400 44px Lilita One,sans-serif;text-align:center';R.fade.innerHTML='😵 You got dog-piled by the SWAT team!<div style="font:800 20px Nunito,sans-serif;margin-top:10px;opacity:.85">No swearing in Sunset City…</div>';document.body.appendChild(R.fade);requestAnimationFrame(()=>R.fade.style.opacity=1)}
+ if(tp>4.6){raidEnd();const f=R.fade;setTimeout(()=>{f.style.opacity=0;setTimeout(()=>f.remove(),900)},400);S.wanted=Math.max(S.wanted||0,3);try{busted()}catch(e){reportErr('raid',e)}}}
 /* ================= go ================= */
 $('#unstuck').addEventListener('click',e=>{e.stopPropagation();const T=(n,f)=>{try{f()}catch(err){reportErr&&reportErr('unstuck '+n,err)}};
  T('photo',()=>{if(PH.on)photoToggle()});PH.on=false;document.body.classList.remove('photo');T('panel',()=>{$('#panel').hidden=true;panelOpen=false});cardOpen=false;chatOpen=false;T('cm',()=>{cmodalOpen=false;$('#cmodal').hidden=true});
@@ -4055,7 +4112,7 @@ let last=performance.now();
 const ERRS=new Set();function reportErr(where,e){const m=(e&&e.message)||String(e),k=where+m;if(ERRS.has(k)||ERRS.size>6)return;ERRS.add(k);let b=document.getElementById('errbox');if(!b){b=document.createElement('div');b.id='errbox';b.style.cssText='position:fixed;left:10px;bottom:10px;max-width:46vw;z-index:99999;background:rgba(150,20,20,.92);color:#fff;font:12px/1.35 monospace;padding:8px 10px;border-radius:8px;pointer-events:none;white-space:pre-wrap';document.body.appendChild(b)}const ln=((e&&e.stack)||'').split('\n').find(l=>/index|html|<anonymous>/.test(l))||'';b.textContent+=(b.textContent?'\n':'')+'⚠ '+where+': '+m+(ln?'\n   '+ln.trim().slice(0,140):'');console.error(where,e)}
 addEventListener('error',ev=>reportErr('page',ev.error||ev.message));addEventListener('unhandledrejection',ev=>reportErr('promise',ev.reason));
 const GT=(n,f)=>{try{f()}catch(e){reportErr(n,e)}};
-renderer.setAnimationLoop(now=>{const dt=Math.min(.05,(now-last)/1000);last=now;GT('ex2',()=>ex2Tick(dt));GT('ex3',()=>ex3Tick(dt));GT('ex4',()=>ex4Tick(dt));GT('crash',()=>{crashTick(dt);crash2Tick(dt)});GT('wild',()=>wildTick(dt));GT('wp',()=>wpTick());GT('police',()=>{wantedTick(dt);thiefTick(dt)});GT('gym',()=>gymTick(dt));GT('sf',()=>sfTick(dt));GT('prog',()=>progTick(dt));GT('time',()=>timeTick(dt));GT('tour',()=>tourTick(dt));GT('deliv',()=>delivTick(dt));if(CUT.on){GT('cut',()=>cutTick(dt));GT('cutdraw',()=>{if(!CUT.on)return;const rp=composer.passes[0];rp.scene=CUT.scene;rp.camera=CUT.cam;try{composer.render(dt)}finally{rp.scene=scene;rp.camera=camera}});if(!PH.on){GT('update',()=>update(dt))}}else if(BZ.on){GT('biz',()=>bizUpdate(dt));GT('bizdraw',()=>{const rp=composer.passes[0];rp.scene=BZ.cur.scene;rp.camera=BZ.cur.cam;try{composer.render(dt)}finally{rp.scene=scene;rp.camera=camera}})}else{if(!PH.on){GT('update',()=>update(dt));GT('skp',()=>skpTick(dt));GT('traffic',()=>trafficTick(dt))}GT('draw',()=>composer.render(dt));if(PH.snap){PH.snap=false;GT('photo',()=>photoSnap())}}if(LATE.prev)GT('prev',()=>prevRender(dt))});
+renderer.setAnimationLoop(now=>{const dt=Math.min(.05,(now-last)/1000);last=now;GT('ex2',()=>ex2Tick(dt));GT('ex3',()=>ex3Tick(dt));GT('ex4',()=>ex4Tick(dt));GT('crash',()=>{crashTick(dt);crash2Tick(dt)});GT('wild',()=>wildTick(dt));GT('wp',()=>wpTick());GT('police',()=>{wantedTick(dt);thiefTick(dt)});GT('gym',()=>gymTick(dt));GT('sf',()=>sfTick(dt));GT('prog',()=>progTick(dt));GT('time',()=>timeTick(dt));GT('tour',()=>tourTick(dt));GT('deliv',()=>delivTick(dt));if(CUT.on){GT('cut',()=>cutTick(dt));GT('cutdraw',()=>{if(!CUT.on)return;const rp=composer.passes[0];rp.scene=CUT.scene;rp.camera=CUT.cam;try{composer.render(dt)}finally{rp.scene=scene;rp.camera=camera}});if(!PH.on){GT('update',()=>update(dt))}}else if(BZ.on){GT('biz',()=>bizUpdate(dt));GT('bizdraw',()=>{const rp=composer.passes[0];rp.scene=BZ.cur.scene;rp.camera=BZ.cur.cam;try{composer.render(dt)}finally{rp.scene=scene;rp.camera=camera}})}else{if(!PH.on){GT('update',()=>update(dt));GT('skp',()=>skpTick(dt));GT('raid',()=>raidTick(dt));GT('traffic',()=>trafficTick(dt))}GT('draw',()=>composer.render(dt));if(PH.snap){PH.snap=false;GT('photo',()=>photoSnap())}}if(LATE.prev)GT('prev',()=>prevRender(dt))});
 </script>
-<div style="position:fixed;left:6px;bottom:4px;font:11px sans-serif;color:#fff;opacity:.35;z-index:5;pointer-events:none">v61</div>
+<div style="position:fixed;left:6px;bottom:4px;font:11px sans-serif;color:#fff;opacity:.35;z-index:5;pointer-events:none">v62</div>
 </body></html>
