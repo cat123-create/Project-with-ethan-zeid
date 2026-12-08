@@ -203,21 +203,8 @@ body.onland #hint,body.onland #prompt{display:none}
 <div id="card" hidden><div id="cbody"></div><button id="ok">Awesome!</button></div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script src="assets_1.js"></script>
-<script src="assets_2.js"></script>
-<script src="assets_3.js"></script>
-<script src="assets_4.js"></script>
-<script src="assets_5.js"></script>
-<script src="assets_6.js"></script>
-<script src="assets_7.js"></script>
-<script>
-window.__A=window.__A||{};
-window.ASSET=u=>{if(typeof u!=='string'||u.startsWith('data:'))return u;const c=u.split('?')[0];for(const k in __A)if(c===k||c.endsWith('/'+k))return typeof __A[k]==='string'?__A[k]:u;return u};
-(()=>{const of=window.fetch.bind(window);window.fetch=(u,o)=>{const s=typeof u==='string'?u:u&&u.url;if(s&&!s.startsWith('data:')){const c=s.split('?')[0];for(const k in __A)if(c===k||c.endsWith('/'+k)){const v=__A[k];return typeof v==='string'?of(v):Promise.resolve(new Response(v.t))}}return of(u,o)}})();
-</script>
 <script type="module">
 import * as THREE from 'three';
-THREE.DefaultLoadingManager.setURLModifier(u=>ASSET(u));
 import {Water} from 'three/addons/objects/Water.js';
 import {Sky} from 'three/addons/objects/Sky.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -660,8 +647,8 @@ function makeFish(s){const g=new THREE.Group(),h=s.h*1.15,w=h*.42;
  if(s.bill){const b=new THREE.Mesh(new THREE.ConeGeometry(.025,.45,8),new THREE.MeshStandardMaterial({color:s.d,roughness:.4}));b.rotation.z=-Math.PI/2;b.position.x=.7;g.add(b)}
  g.userData.tail=tm;g.traverse(o=>{if(o.isMesh)o.castShadow=true});return g}
 const PHOTO={},photoOK=new Set();
-for(const s of SP){const im=new Image();im.onload=()=>{photoOK.add(s.id);const tx=new THREE.Texture(im);tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=4;tx.needsUpdate=true;PHOTO[s.id]={tx,a:im.height/im.width}};im.onerror=()=>{};im.src=ASSET(`img/${s.id}.png`)}
-for(const id of['kraken','serpent','megalodon']){const im=new Image();im.onload=()=>photoOK.add(id);im.onerror=()=>{};im.src=ASSET(`img/${id}.jpg`)}
+for(const s of SP){const im=new Image();im.onload=()=>{photoOK.add(s.id);const tx=new THREE.Texture(im);tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=4;tx.needsUpdate=true;PHOTO[s.id]={tx,a:im.height/im.width}};im.onerror=()=>{};im.src=`img/${s.id}.png`}
+for(const id of['kraken','serpent','megalodon']){const im=new Image();im.onload=()=>photoOK.add(id);im.onerror=()=>{};im.src=`img/${id}.jpg`}
 function makePhotoFish(s){const P=PHOTO[s.id],a=P.a,g=new THREE.Group(),mat=new THREE.MeshStandardMaterial({map:P.tx,emissiveMap:P.tx,emissive:0x555555,roughness:.38,metalness:.05,alphaTest:.45,side:THREE.DoubleSide});
  for(const sd of[1,-1]){const geo=new THREE.PlaneGeometry(1,a,40,Math.max(8,Math.round(40*a))),p=geo.attributes.position,uv=geo.attributes.uv;
   for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),k=Math.max(0,1-(2*x)**2),m=Math.max(0,1-(2*y/a)**2);p.setZ(i,sd*.12*a*Math.pow(k,.6)*Math.pow(m,.5));uv.setX(i,1-uv.getX(i))}
@@ -773,20 +760,21 @@ function hook(){const c=g.catch;g.style=c.fish?styleOf(c.s):'normal';try{styleSa
  if(c.fish){g.fight=fishObj(c.s,c.len);g.fight.visible=false;scene.add(g.fight)}else if(c.chest){g.fight=makeChest();g.fight.visible=false;scene.add(g.fight)}
  if(c.boss||c.chest)say(c.boss?'BOSS FIGHT!':'Something heavy…',c.boss?2:1.2);if(c.boss||c.legend)g.shake=1}
 function endFight(msg){if(g.fight){scene.remove(g.fight);g.fight=null}const c=g.catch;g.mode='idle';g.catch=null;bobber.visible=false;say(msg);if(c&&c.boss&&g.boss)g.boss.state='sink'}
-function land(){const c=g.catch;if(g.fight){scene.remove(g.fight);g.fight=null}g.mode='idle';g.catch=null;bobber.visible=false;nearPoint(tmp);splash(tmp,70,3);ripple(tmp,1.5);
+function land(){const c=g.catch;try{sfx('landed')}catch(e){}g.photoBig=false;if(g.fight){scene.remove(g.fight);g.fight=null}g.mode='idle';g.catch=null;bobber.visible=false;nearPoint(tmp);splash(tmp,70,3);ripple(tmp,1.5);
  let html,obj=null,dist=.8;
  if(c.chest){const r=Math.random(),mult=S.area==='lake'?1:2.5,v=Math.round((r<.05?rnd(400,700):r<.3?rnd(100,250):rnd(25,80))*mult);S.coins+=v;obj=makeChest();dist=1;
   html=`<span class="tag">${r<.05?'Golden chest!':'Treasure!'}</span><h2>${r<.05?'Golden chest':'Treasure chest'}</h2><p>+${fmt(v)} coins</p>`}
  else if(c.boss){const B=BOSS[bossKey()];S.coins+=B.reward;S.trophies[B.id]=(S.trophies[B.id]||0)+1;addXP(300);if(g.boss)g.boss.state='sink';g.shake=1.2;
-  html=`<span class="tag">Boss defeated!</span>${photoOK.has(B.id)?`<img src="${ASSET(`img/${B.id}.jpg`)}" alt="" style="width:100%;max-height:170px;object-fit:cover;border-radius:12px;margin-top:8px">`:''}<h2>${B.name}</h2><p>+${fmt(B.reward)} coins and a trophy</p>`}
+  html=`<span class="tag">Boss defeated!</span>${photoOK.has(B.id)?`<img src="img/${B.id}.jpg" alt="" style="width:100%;max-height:170px;object-fit:cover;border-radius:12px;margin-top:8px">`:''}<h2>${B.name}</h2><p>+${fmt(B.reward)} coins and a trophy</p>`}
  else{const s=c.s,wt=Math.round(c.wt*100)/100,val=Math.max(1,Math.round(wt*s.v*.65)),j=S.journal[s.id];
   S.journal[s.id]={n:(j?j.n:0)+1,best:Math.max(j?j.best:0,wt)};S.bossCharge[S.area]=(S.bossCharge[S.area]||0)+1;S.cooler.push({id:s.id,wt,val});onCatch(s,wt,val);
   const gold=g.gold;g.gold=false;const shown=(S.cooler[S.cooler.length-1]||{val}).val;obj=fishObj(s,c.len);if(gold)obj.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.color.set(0xffd23a);if(o.material.emissive)o.material.emissive.set(0x6a4a00);o.material.metalness=.85;o.material.roughness=.25}});dist=.45+c.len*.8;
   if(s.legend){S.legends=S.legends||{};const first=!S.legends[s.id];S.legends[s.id]=(S.legends[s.id]||0)+1;if(first){const bonus=1500;S.coins+=bonus;toast(`🌟 YOU CAUGHT ${s.name.toUpperCase()}!`,`A true legend! +${fmt(bonus)} bonus coins`,'#ffd700');try{sfx('level')}catch(e){}}}
+  g.photoBig=!!(s.legend||gold||!j||wt>j.best||s.w<=4);
   html=`${s.legend?'<span class="tag" style="background:linear-gradient(90deg,#ffd23a,#ff7a3a);color:#2a1400;font-size:18px">🌟 LEGENDARY FISH!</span> ':''}${gold?'<span class="tag" style="background:#ffd23a;color:#3a2a00">✨ Legendary golden fish!</span>':!j?'<span class="tag" style="background:#ff3a6a;color:#fff;font-size:18px;transform:rotate(-4deg);display:inline-block">NEW!</span>':wt>j.best?'<span class="tag">New record!</span>':''}<h2 style="font-size:34px">${gold?'Golden ':''}${s.name}</h2><p>${rarityChip(s)} ${styleChip(s)}</p><p>${wt} kg · ${Math.round(c.len*100)} cm · worth ${fmt(shown)} coins</p>`}
  save();renderUI();
  if(obj){obj.position.set(0,-.05,-dist);obj.rotation.set(.1,-Math.PI/2+.5,0);camera.add(obj);g.held=obj}
- showCard(html)}
+ showCard(html);if(c.boss)g.photoBig=true;if(g.photoBig&&obj)try{catchPhoto(obj,c)}catch(e){reportErr('photo',e)}}
 function showCard(html){cardOpen=true;mouseDown=false;$('#cbody').innerHTML=html;$('#card').hidden=false;if(document.pointerLockElement)document.exitPointerLock();$('#ok').focus()}
 function closeCard(){if(!cardOpen)return;$('#card').hidden=true;if(g.held){camera.remove(g.held);g.held=null}cardOpen=false;lock()}
 $('#ok').addEventListener('click',closeCard);
@@ -864,7 +852,7 @@ function update(dt){t+=dt;const R=crewHas('mate')?Object.assign({},RODS[S.rod],{
   if(g.boss&&g.boss.state!=='sink'&&!g.catch){bossPoint(tmp);if(Math.hypot(g.land.x-tmp.x,g.land.z-tmp.z)<14){g.catch={boss:true};g.waitT=Math.min(g.waitT,.6)}}
   g.waitT-=dt;if(g.nib>0)g.nib-=dt;if(g.waitT<1.4&&g.waitT>.2&&g.nib<=0&&Math.random()<dt*2.5){g.nib=.22;ripple(g.land,.4)}
   if(g.waitT<=0){if(!g.catch){if(Math.random()<.06*(has('hat')?2:1))g.catch={chest:true};else{const ok=g.nearby.filter(n=>n.s.dm<=R.dm),n=ok[Math.floor(Math.random()*ok.length)]||g.nearby[0];g.catch={fish:true,s:n.s,wt:n.wt,len:n.len}}}
-   try{if(g.catch&&g.catch.fish&&!g.catch.boss)legendRoll()}catch(e){}g.mode='bite';g.biteT=g.catch.boss?1.3:.9+.1*S.rod+(g.catch.legend?.3:0);tmp.copy(g.land).setY(waveH(g.land.x,g.land.z));splash(tmp,25,1.4);ripple(g.land,1);try{bitePop(g.catch)}catch(e){}}
+   try{if(g.catch&&g.catch.fish&&!g.catch.boss)legendRoll()}catch(e){}g.mode='bite';g.biteT=g.catch.boss?1.3:.9+.1*S.rod+(g.catch.legend?.3:0);tmp.copy(g.land).setY(waveH(g.land.x,g.land.z));splash(tmp,25,1.4);ripple(g.land,1);try{bitePop(g.catch)}catch(e){}try{sfx('plop',g.land)}catch(e){}}
   if(g.mode==='wait'||g.mode==='bite')bobber.position.set(g.land.x,waveH(g.land.x,g.land.z)+Math.sin(t*2.2)*.015-(g.nib>0?.05:0),g.land.z);sag=.5}
  else if(g.mode==='bite'){g.biteT-=dt;bobber.position.set(g.land.x+Math.sin(t*40)*.03,waveH(g.land.x,g.land.z)-.17+Math.sin(t*25)*.04,g.land.z);sag=.2;if(Math.random()<dt*8)ripple(g.land,.6);
   if(g.biteT<=0){const wasBoss=g.catch&&g.catch.boss;resetFishing();say(wasBoss?'The boss tore off your bait! Cast again.':'Too slow! It stole your bait.')}}
@@ -873,27 +861,31 @@ function update(dt){t+=dt;const R=crewHas('mate')?Object.assign({},RODS[S.rod],{
   if(!c.chest){g.surgeT-=dt;g.surgeAge+=dt;if(g.surgeT<=0){g.surging=!g.surging;g.surgeAge=0;g.surgeT=g.surging?rnd(c.boss?.6:.4,c.boss?1.1:.9):rnd(.8,c.boss?2:2.4);if(g.style==='steady'||g.style==='easy'){g.surging=false;g.surgeT=9}if(g.style==='runner'&&g.surging)g.surgeT*=1.7;
    if(g.surging&&(c.boss||c.legend))g.shake=.7;if(g.surging&&c.fish&&Math.random()<(g.style==='jumper'?.9:.45)&&g.jump<0)g.jump=0}}
   const hit=g.surging&&(!c.boss||g.surgeAge>.3);
-  if(mouseDown&&!ui){g.p+=(.21+.03*S.rod)*Bo.reel*(c.boss?.5:c.legend?.55:1)*dt;g.tension+=(.4*ratio+(hit?(c.boss?1.6:1.1)*ratio:0))*dt}
+  if(mouseDown&&!ui){g.p+=(.21+.03*S.rod)*Bo.reel*(c.boss?.5:c.legend?.55:1)*(ROD.boost||1)*(ROD.dragOn?.75+.5*ROD.drag:1)*dt;g.tension+=(.4*ratio+(hit?(c.boss?1.6:1.1)*ratio:0))*(ROD.dragOn?.65+.7*ROD.drag:1)*dt}
   else{g.tension-=.8*dt;g.p-=.05*ratio*dt*(hit?2.5:1)}
   g.stamina=Math.max(0,g.stamina-(c.boss?.03:g.style==='steady'?.025:.05)*dt);if(hit&&g.style==='runner'&&mouseDown)g.p-=.07*dt;g.tension=Math.max(0,g.tension);
-  if(g.tension>=1)endFight(c.chest?'Snap! The chest sank.':c.boss?'SNAP! The boss broke free!':'Snap! The line broke.');
+  if(g.tension>=1){try{sfx('snap')}catch(e){}g.snapped=1}if(g.tension>=1)endFight(c.chest?'Snap! The chest sank.':c.boss?'SNAP! The boss broke free!':'Snap! The line broke.');
   else if(g.p<=0)endFight(c.boss?'The boss escaped into the deep…':'It got away…');
   else if(g.p>=1)land();
   else{nearPoint(tmp);
    if(c.boss&&g.boss){bossPoint(g.fishPos);g.fishPos.lerp(tmp,g.p*.35);end.copy(g.fishPos)}
    else{g.fishPos.lerpVectors(g.start,tmp,g.p);const dx=tmp.x-g.start.x,dz=tmp.z-g.start.z,dl=Math.hypot(dx,dz)||1,side=c.chest?0:Math.sin(t*1.1)*Math.min(4,dl*(1-g.p)*.25);
     g.fishPos.x+=-dz/dl*side+(hit?rnd(-.15,.15):0);g.fishPos.z+=dx/dl*side+(hit?rnd(-.15,.15):0);const wy=waveH(g.fishPos.x,g.fishPos.z);g.fishPos.y=wy-.25;end.copy(g.fishPos);
+    if(c.fish){g.wakeT=(g.wakeT||0)-dt;if(g.wakeT<=0){g.wakeT=hit?.11:.32;ripple(g.fishPos,hit?.75:.4);if(hit&&Math.random()<.5)splash(g.fishPos,6,1.1)}}
     if(hit){WU.splashPos.value.copy(g.fishPos);WU.splashAmt.value=1;g.splashT-=dt;if(g.splashT<=0){splash(g.fishPos,14,1.8);g.splashT=.12;if(Math.random()<.4)ripple(g.fishPos,.8)}}
     const fm=g.fight;if(fm){let show=false;fm.position.copy(g.fishPos);const ang=Math.atan2(-(tmp.z-g.fishPos.z),tmp.x-g.fishPos.x);
      if(g.jump>=0){g.jump+=dt/.8;const s=Math.min(1,g.jump);fm.position.y=wy+(1.2+c.len)*Math.sin(Math.PI*s)-.1;fm.rotation.set(0,ang+Math.PI,Math.sin(s*6.283)*.8);show=true;
-      if(g.jump>=1){splash(g.fishPos,50,2.4);WU.splashPos.value.copy(g.fishPos);WU.splashAmt.value=1;ripple(g.fishPos,1.3);g.jump=-1}}
+      if(g.jump>=1){try{sfx('bigsplash',g.fishPos)}catch(e){}splash(g.fishPos,50,2.4);WU.splashPos.value.copy(g.fishPos);WU.splashAmt.value=1;ripple(g.fishPos,1.3);g.jump=-1}}
+     else if(g.p>.9&&c.fish){const k=(g.p-.9)*10;fm.position.y=wy+.02+k*.9;fm.rotation.set(-Math.PI/2*k+Math.sin(t*16)*.25,ang+Math.PI+Math.sin(t*20)*.5,Math.sin(t*13)*.3);show=true;if(Math.random()<dt*10)splash(g.fishPos,4,1)}
+     else if(hit&&c.fish&&g.style!=='steady'&&g.p>.25){fm.position.y=wy-.03;fm.rotation.set(Math.sin(t*22)*.6,ang+Math.PI+Math.sin(t*26)*.8,Math.sin(t*19)*.7);show=true;g.thrashT=(g.thrashT||0)-dt;if(g.thrashT<=0){g.thrashT=.35;try{sfx('tailslap',g.fishPos)}catch(e){}}}
      else if(g.p>.72){fm.position.y=wy+.02;WU.splashPos.value.copy(g.fishPos);WU.splashAmt.value=Math.max(WU.splashAmt.value,.7);fm.rotation.set(Math.sin(t*14)*.25,ang+Math.PI+Math.sin(t*18)*.4,Math.sin(t*11)*.2);show=true}
      fm.visible=show;if(fm.userData.tail)fm.userData.tail.rotation.y=Math.sin(t*24)*.5}}
-   bobber.position.copy(end);sag=.03}}
+   bobber.position.copy(end);sag=.03+(1-Math.min(1,g.tension))*(mouseDown?.06:.32)}}
  // fishing line
  const lp=lineGeo.attributes.position.array;
  if(g.mode==='fly'||g.mode==='wait'||g.mode==='bite'||g.mode==='reel'){fline.visible=true;if(g.mode!=='reel')end.copy(bobber.position);
-  const dist=tip.distanceTo(end);for(let i=0;i<LN;i++){const s=i/(LN-1);lp[i*3]=lerp(tip.x,end.x,s);lp[i*3+1]=lerp(tip.y,end.y,s)-Math.sin(Math.PI*s)*sag*dist*.12;lp[i*3+2]=lerp(tip.z,end.z,s)}
+  const dist=tip.distanceTo(end),tn=g.mode==='reel'?Math.min(1,g.tension):0,hum=tn>.65?(tn-.65)*.09:0;for(let i=0;i<LN;i++){const s=i/(LN-1),w=Math.sin(Math.PI*s);lp[i*3]=lerp(tip.x,end.x,s);lp[i*3+1]=lerp(tip.y,end.y,s)-w*sag*dist*.12+w*hum*Math.sin(t*90+i*1.7);lp[i*3+2]=lerp(tip.z,end.z,s)}
+  fline.material.color.setRGB(1,1-tn*tn*.75,1-tn*tn*.8);fline.material.opacity=.7+tn*.3;
   lineGeo.attributes.position.needsUpdate=true}else fline.visible=false;
  // particles & ripples
  for(let i=0;i<PN;i++){if(pLife[i]<=0)continue;pLife[i]-=dt;pVel[i*3+1]-=9.8*dt;pPos[i*3]+=pVel[i*3]*dt;pPos[i*3+1]+=pVel[i*3+1]*dt;pPos[i*3+2]+=pVel[i*3+2]*dt;if(pLife[i]<=0||pVel[i*3+1]<0&&pPos[i*3+1]<waveH(pPos[i*3],pPos[i*3+2])-.05){pLife[i]=0;pPos[i*3+1]=-999}}
@@ -1381,8 +1373,8 @@ function renderUI(){for(const b of document.querySelectorAll('[data-tod]'))b.cla
  $('#traps').innerHTML=Object.entries(TRAPS).map(([k,T])=>{const own=S.traps[k],placed=S.traps.placed.filter(p=>p.kind===k).length,poor=S.coins<T.cost;return `<div class="scard${poor&&own<T.max?' poor':''}"><span class="em" aria-hidden="true">${EMO.t[k]}</span><b>${T.name} · own ${own}</b><small>${placed} in the water · press G on deck to drop or pull up</small><button data-trap="${k}" ${poor||own>=T.max?'disabled':''}>${own>=T.max?'Max':'Buy · '+fmt(T.cost)}</button></div>`}).join('');
  $('#gear').innerHTML=GEAR.map((it,i)=>{const own=has(it.id),poor=!own&&S.coins<it.cost;return `<div class="scard${own?' on':''}${poor?' poor':''}"><span class="em" aria-hidden="true">${EMO.g[it.id]}</span><b>${it.name}</b><small>${it.txt}</small>${own?'<button disabled>✓ Owned</button>':`<button data-k="g" data-i="${i}" ${poor?'disabled':''}>Buy · ${fmt(it.cost)}</button>`}</div>`}).join('');
  const n=Object.keys(S.journal).length;$('#jcount').textContent=`${n} of ${SP.length} species caught · ${Object.keys(S.trophies).length} of 3 bosses beaten`;
- const card=s=>{const j=S.journal[s.id];return `<div>${j&&photoOK.has(s.id)?`<img src="${ASSET(`img/${s.id}.png`)}" alt="" style="width:100%;height:44px;object-fit:contain">`:fsvg(s,!!j)}${j?s.name:'???'}<small>${j?`Best ${j.best} kg · ×${j.n}`:'Not caught yet'}</small></div>`};
- $('#journal').innerHTML=[...Object.keys(AREAS).map(a=>[a,AREAS[a].name]),['reef','Reef (spearfishing)'],['shell','Traps and diving']].map(([a,nm])=>`<h5>${nm}</h5>`+SP.filter(s=>s.a===a).map(card).join('')).join('')+'<h5>🌟 Legends</h5>'+legendsHTML()+'<h5>Bosses</h5>'+Object.values(BOSS).map(B=>{const k=S.trophies[B.id];return `<div>${k&&photoOK.has(B.id)?`<img src="${ASSET(`img/${B.id}.jpg`)}" alt="" style="width:100%;height:60px;object-fit:cover;border-radius:8px">`:bossSVG(B,!!k)}${k?B.name:'???'}<small>${k?`Beaten ×${k}`:'Not beaten yet'}</small></div>`}).join('')}
+ const card=s=>{const j=S.journal[s.id];return `<div>${j&&photoOK.has(s.id)?`<img src="img/${s.id}.png" alt="" style="width:100%;height:44px;object-fit:contain">`:fsvg(s,!!j)}${j?s.name:'???'}<small>${j?`Best ${j.best} kg · ×${j.n}`:'Not caught yet'}</small></div>`};
+ $('#journal').innerHTML=[...Object.keys(AREAS).map(a=>[a,AREAS[a].name]),['reef','Reef (spearfishing)'],['shell','Traps and diving']].map(([a,nm])=>`<h5>${nm}</h5>`+SP.filter(s=>s.a===a).map(card).join('')).join('')+'<h5>🌟 Legends</h5>'+legendsHTML()+'<h5>Bosses</h5>'+Object.values(BOSS).map(B=>{const k=S.trophies[B.id];return `<div>${k&&photoOK.has(B.id)?`<img src="img/${B.id}.jpg" alt="" style="width:100%;height:60px;object-fit:cover;border-radius:8px">`:bossSVG(B,!!k)}${k?B.name:'???'}<small>${k?`Beaten ×${k}`:'Not beaten yet'}</small></div>`}).join('')}
 document.addEventListener('click',e=>{const tb=e.target.closest('[data-tab]');if(tb){setTab(tb.dataset.tab);return}
  const lk=e.target.closest('[data-look]');if(lk){S.look[lk.dataset.look]=+lk.dataset.v;applyLook();save();renderYou();return}
  const gx=e.target.closest('[data-gfx]');if(gx){if(S.gfx!==gx.dataset.gfx){S.gfx=gx.dataset.gfx;save();try{location.reload()}catch(err){say('Reopen the game to apply',2)}}return}
@@ -2775,12 +2767,17 @@ function sfx(k,p,n){if(!AUD.ctx||!S.sfx)return;const now=AUD.ctx.currentTime;if(
  switch(k){case 'splash':nburst(.35,900,'lowpass',.35*v*Math.min(1,(n||40)/50));break;case 'ching':tone(1318,.25,'triangle',.12);tone(1976,.35,'triangle',.1,.06);break;case 'click':tone(2400,.03,'square',.03);break;
   case 'thunder':nburst(2.6,140,'lowpass',.9,rnd(.2,1.2));break;case 'honk':tone(400,.35,'square',.06);tone(505,.35,'square',.05);break;case 'level':[523,659,784,1046].forEach((f,i)=>tone(f,.3,'triangle',.14,i*.09));break;
   case 'pop':tone(880,.08,'sine',.08);break;case 'beep':tone(660,.18,'square',.06);break;case 'go':tone(990,.45,'square',.08);break;case 'clunk':nburst(.25,300,'lowpass',.5);tone(90,.2,'sine',.25);break;case 'shutter':nburst(.08,3000,'highpass',.3);nburst(.06,2000,'highpass',.2,.09);break;
+  case 'drag':nburst(.09,5200,'highpass',.16*v);tone(1700+Math.random()*500,.06,'sawtooth',.025*v);break;
+  case 'tailslap':nburst(.18,1400,'lowpass',.28*v);break;case 'bigsplash':nburst(.6,700,'lowpass',.55*v);nburst(.3,2600,'bandpass',.2*v,.05);break;
+  case 'snap':{const o=tone(330,.5,'sawtooth',.12);if(o)o.frequency.exponentialRampToValueAtTime(60,AUD.ctx.currentTime+.4)}nburst(.12,3000,'highpass',.4);tone(110,.35,'square',.08,.03);break;
+  case 'landed':nburst(.4,800,'lowpass',.35);[392,523,659,784].forEach((f,i)=>tone(f,.25,'triangle',.13,.12+i*.08));break;case 'plop':tone(420,.12,'sine',.15);nburst(.15,1200,'lowpass',.2);break;
   case 'siren':tone(700,.4,'sine',.06);tone(950,.4,'sine',.06,.4);break;case 'sizzle':nburst(.5,3500,'highpass',.06);break}}
 const _av=new THREE.Vector3();const SCALE=[0,2,4,7,9,12,14,16],ROOTS=[0,-3,5,-5];
 function audTick(dt){if(!AUD.ctx)return;const C=AUD.ctx,A=AUD.amb,onBoat=!DRV.on&&!BZ.on&&!PH.on,inCityN=DRV.on&&inCity(DRV.x,DRV.z)&&!BZ.on,wx=S.area==='lava'?'clear':S.wx,lerpG=(g,v)=>{const n=g&&(g.gain?g:g.g);if(n&&n.gain)n.gain.setTargetAtTime(v,C.currentTime,.3)};
  lerpG(A.water,(onBoat&&S.area!=='lava'&&!iceOn())?.09:DRV.on&&DRV.z<240&&!BZ.on?.04:0);lerpG(A.rain,BZ.on?0:wx==='rain'?(season()==='winter'?.02:.1):wx==='storm'?.18:0);lerpG(A.wind,BZ.on?0:wx==='storm'?.12:iceOn()?.06:wx==='fog'?.03:.015);lerpG(A.city,inCityN?.06:0);
  const car=DRV.on&&DRV.mode==='car'&&!BZ.on;A.engine.g.gain.setTargetAtTime(car?.035+Math.abs(DRV.v)*.0008:onBoat&&Math.abs(boat.v)>.3?.02:0,C.currentTime,.15);A.engine.o.frequency.setTargetAtTime(car?38+Math.abs(DRV.v)*3.2:30+Math.abs(boat.v)*4,C.currentTime,.1);
- if(g.mode==='reel'&&!BZ.on){AUD.reelT=(AUD.reelT||0)-dt;if(AUD.reelT<=0){AUD.reelT=.13-.06*(g.tension||0);sfx('click')}}if(PO.on){AUD.sirT=(AUD.sirT||0)-dt;if(AUD.sirT<=0){AUD.sirT=.8;sfx('siren')}}
+ if(g.mode==='reel'&&!BZ.on){AUD.reelT=(AUD.reelT||0)-dt;if(mouseDown&&AUD.reelT<=0){AUD.reelT=(.13-.06*(g.tension||0))/Math.max(.6,ROD.boost||1);sfx('click')}if(g.surging&&!mouseDown||g.surging&&g.tension>.6){AUD.dragT=(AUD.dragT||0)-dt;if(AUD.dragT<=0){AUD.dragT=.065;sfx('drag')}}}
+ if(SF.on&&SF.phase==='reel'&&SF.surge>0){AUD.dragT=(AUD.dragT||0)-dt;if(AUD.dragT<=0){AUD.dragT=.065;sfx('drag')}}if(PO.on){AUD.sirT=(AUD.sirT||0)-dt;if(AUD.sirT<=0){AUD.sirT=.8;sfx('siren')}}
  if(S.music&&C.currentTime>AUD.next-.05){const beat=curTod()==='night'?.55:.42;if(AUD.next<C.currentTime)AUD.next=C.currentTime+.05;const s=AUD.step++;if(s%32===0){AUD.root=ROOTS[(s/32)%4|0];const base=130.8*Math.pow(2,AUD.root/12);for(const r of[1,1.5,2.0])tone(base*r,beat*30,'sine',.025,AUD.next-C.currentTime,AUD.mus)}
   if(Math.random()<.62){const n=SCALE[Math.floor(Math.random()*SCALE.length)]+AUD.root,f=261.6*Math.pow(2,n/12);const o=tone(f,beat*2.2,'triangle',.045,AUD.next-C.currentTime,AUD.mus);if(o&&AUD.echo){}}AUD.next+=beat}}
 /* ================= the shop panel: pets, crew, traps, market ================= */
@@ -3315,7 +3312,7 @@ function busted(){const st=S.wanted;caughtT=0;S.wanted=0;JAIL.fine=Math.min(S.co
 
 /* ================= world map (K) ================= */
 const WMAP={on:false};{const d=document.createElement('div');d.id='wmap';d.hidden=true;d.style.cssText='position:fixed;inset:0;z-index:45;background:rgba(8,12,18,.82);align-items:center;justify-content:center;flex-direction:column;gap:8px';
- d.innerHTML='<div style="display:flex;gap:10px;align-items:center"><div style="font:400 32px Lilita One,sans-serif;color:#ffd166">🗺️ World Map <span style="font-size:14px;opacity:.6">v68</span></div><input id="wmaps" placeholder="🔎 Search: skatepark, gym, bank..." autocomplete="off" style="font:800 17px Nunito,sans-serif;padding:9px 14px;border-radius:12px;border:2px solid #ffd166;background:#11161d;color:#fff;width:300px;outline:none"><button id="wmapx" style="font:800 17px Nunito,sans-serif;padding:9px 16px;border-radius:12px;border:0;background:#ff6a5a;color:#fff;cursor:pointer">✕ Close</button></div><div style="display:flex;gap:12px;align-items:flex-start"><canvas id="wmapc" width="1100" height="1300" style="background:#4f7a3a;height:min(80vh,1300px);aspect-ratio:1100/1300;border-radius:18px;box-shadow:0 10px 40px #0008;cursor:pointer"></canvas><div id="wmapr" style="width:250px;max-height:80vh;overflow:auto;display:flex;flex-direction:column;gap:6px"></div></div><div style="font:800 14px Nunito,sans-serif;color:#cfd8e3">Click a place to set a 📍 GPS marker · Esc or K to close</div>';d.style.display='none';document.body.appendChild(d);WMAP.el=d;WMAP.cv=d.querySelector('canvas')}
+ d.innerHTML='<div style="display:flex;gap:10px;align-items:center"><div style="font:400 32px Lilita One,sans-serif;color:#ffd166">🗺️ World Map <span style="font-size:14px;opacity:.6">v72</span></div><input id="wmaps" placeholder="🔎 Search: skatepark, gym, bank..." autocomplete="off" style="font:800 17px Nunito,sans-serif;padding:9px 14px;border-radius:12px;border:2px solid #ffd166;background:#11161d;color:#fff;width:300px;outline:none"><button id="wmapx" style="font:800 17px Nunito,sans-serif;padding:9px 16px;border-radius:12px;border:0;background:#ff6a5a;color:#fff;cursor:pointer">✕ Close</button></div><div style="display:flex;gap:12px;align-items:flex-start"><canvas id="wmapc" width="1100" height="1300" style="background:#4f7a3a;height:min(80vh,1300px);aspect-ratio:1100/1300;border-radius:18px;box-shadow:0 10px 40px #0008;cursor:pointer"></canvas><div id="wmapr" style="width:250px;max-height:80vh;overflow:auto;display:flex;flex-direction:column;gap:6px"></div></div><div style="font:800 14px Nunito,sans-serif;color:#cfd8e3">Click a place to set a 📍 GPS marker · Esc or K to close</div>';d.style.display='none';document.body.appendChild(d);WMAP.el=d;WMAP.cv=d.querySelector('canvas')}
 const MAPX=[-360,360],MAPZ=[-300,720],mapP=(x,z)=>[(x-MAPX[0])/(MAPX[1]-MAPX[0])*1100,(z-MAPZ[0])/(MAPZ[1]-MAPZ[0])*1300];
 const MAPICON={dealer:'🚗',gas:'⛽',spice:'🧂',race:'🏁',bank:'🏦',clothes:'👕',museum:'🏛️',hospital:'🏥',jail:'🚔',gym:'🏋️',seaplane:'✈️',wash:'🧽',hotel:'🏨',saves:'💾',park:'🌳'};
 function drawWorldMap(){const c=WMAP.cv.getContext('2d');c.clearRect(0,0,1100,1300);c.fillStyle='#4f7a3a';c.fillRect(0,0,1100,1300);
@@ -3595,7 +3592,7 @@ natReady.then(()=>Promise.all(ANIM_L.map(a=>loadGLB(`models/nature/an_${a.k}.glb
  for(const a of ANIM_L){if(!a.r)continue;const src=a.r.scene;src.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(src),sc=a.h/Math.max(.01,bb.max.y-bb.min.y);
   for(let i=0;i<Math.round(a.n*Math.max(.4,NDENS));i++){let x,z,ok=false;for(let k=0;k<60&&!ok;k++){const ang=rnd(0,6.283),r=rnd(195,330);x=Math.cos(ang)*r;z=Math.sin(ang)*r;ok=wildOK(x,z)}if(!ok)continue;
    const root=SkeletonUtils.clone(src);root.scale.setScalar(sc);root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false}});lakeG.add(root);
-   const mix=new THREE.AnimationMixer(root),acts={};for(const c of a.r.animations)acts[c.name]=mix.clipAction(c);const w={a,root,mix,acts,x,z,yaw:rnd(0,6.283),st:'idle',t:rnd(1,6),cur:null,spd:0};play(w,'Idle');WILD.push(w)}}
+   const mix=new THREE.AnimationMixer(root),acts={};for(const c of a.r.animations)acts[c.name]=mix.clipAction(c);const w={a,root,mix,acts,x,z,yaw:rnd(0,6.283),st:'idle',t:rnd(1,6),cur:null,spd:0};play(w,'Idle');WILD.push(w);root.position.set(x,th(x,z),z);root.rotation.y=w.yaw}}
  function play(w,n){const ac=w.acts[n]||w.acts.Idle;if(!ac||w.cur===ac)return;ac.reset().fadeIn(.3).play();if(w.cur)w.cur.fadeOut(.3);w.cur=ac}
  WILD.play=play});
 function wildTick(dt){if(!WILD.length||S.area!=='lake')return;const px=DRV.on?DRV.x:boat.x,pz=DRV.on?DRV.z:boat.z;
@@ -3748,8 +3745,8 @@ function sfTick(dt){if(!SF.on)return;const sp=SF.sp;DRV.x=sp.x;DRV.z=sp.z;let ui
  if(SF.phase==='wait'){ui=`<div style="font:400 26px Lilita One,sans-serif">${SF.pool==='ice'?'🧊 ':''}Waiting for a bite…</div><div style="opacity:.8">Watch the bobber. Press <b>E</b> to stop fishing.</div>`;if(SF.t<=0){SF.phase='bite';SF.t=.95;SF.fish=sfPick();try{sfx('splash',SF.bob.position,30)}catch(e){}}}
  else if(SF.phase==='bite'){ui=`<div style="font:400 40px Lilita One,sans-serif;color:#ffd166">❗ BITE! Press SPACE!</div>`;if(SF.t<=0){SF.phase='wait';SF.t=rnd(2.5,6);SF.msg='😕 Too slow, it got away'}}
  else if(SF.phase==='reel'){const s=SF.fish,str=s.str||1;SF.surge-=dt;if(SF.surge<-rnd(1,2.5))SF.surge=rnd(.4,.9);const pulling=SF.surge>0;
-  if(SF.hold){SF.prog+=dt*.2/(.6+str*.22)*(pulling?.35:1);SF.ten+=dt*(.32+str*.1+(pulling?.75:0))}else{SF.ten-=dt*.75;SF.prog-=dt*(pulling?.09:.035)}SF.ten=clamp(SF.ten,0,1.2);
-  if(SF.ten>=1){SF.phase='wait';SF.t=rnd(3,6);SF.msg='💥 SNAP! The line broke';try{sfx('click')}catch(e){}}
+  if(SF.hold){SF.prog+=dt*.2/(.6+str*.22)*(pulling?.35:1)*(ROD.boost||1)*(ROD.dragOn?.75+.5*ROD.drag:1);SF.ten+=dt*(.32+str*.1+(pulling?.75:0))*(ROD.dragOn?.65+.7*ROD.drag:1)}else{SF.ten-=dt*.75;SF.prog-=dt*(pulling?.09:.035)}SF.ten=clamp(SF.ten,0,1.2);
+  if(SF.ten>=1){SF.phase='wait';SF.t=rnd(3,6);SF.msg='💥 SNAP! The line broke';try{sfx('snap')}catch(e){}}
   else if(SF.prog<=0){SF.phase='wait';SF.t=rnd(3,6);SF.msg='🐟 It shook off the hook'}
   else if(SF.prog>=1){const c=addCatch(s.id);SF.phase='wait';SF.t=rnd(3,7);SF.msg=`🎉 ${c.s.name}! ${c.wt} kg`;toast(`🎣 ${c.s.name}${c.isNew?' · New species!':''}`,`${c.wt} kg · worth ${fmt(c.val)} coins · in your cooler`);try{sfx('ching');addXP(6)}catch(e){}(window.SFHOOK||[]).forEach(f=>{try{f(c,SF)}catch(e){}});try{save();renderUI()}catch(e){}}
   ui=`<div style="font:400 26px Lilita One,sans-serif">Reeling in… ${pulling?'<span style="color:#ff8a7a">it\'s pulling!</span>':''}</div><div style="opacity:.85">HOLD <b>SPACE</b> to reel. Let go if the line gets too tight!</div>
@@ -4237,6 +4234,90 @@ function floaterSweep(){const bb=new THREE.Box3(),M=new THREE.Matrix4(),P=new TH
    if(!o.isMesh)return;bb.setFromObject(o);if(bb.isEmpty())return;const cx=(bb.min.x+bb.max.x)/2,cz=(bb.min.z+bb.max.z)/2;if(exempt(cx,cz)||onRoof(cx,cz))return;
    if(bb.min.y>ground(cx,cz)+9&&bb.max.y-bb.min.y<60&&!held(bb,o)){o.visible=false;window.__FLOATERS.push((o.name||o.geometry.type)+'@'+cx.toFixed(0)+','+bb.min.y.toFixed(0)+','+cz.toFixed(0))}})}}
 Promise.all([natReady,charReady]).then(()=>{setTimeout(()=>{try{floaterSweep()}catch(e){reportErr('floaters',e)}},6000);setTimeout(()=>{try{floaterSweep()}catch(e){}},20000)});
+
+/* ================= v69: real fishing-rod controller (ESP32 Bluetooth keyboard) =================
+   The rod sends:  C = cast/hook button (held like the mouse button)
+                   X = one click of the spinning reel (crank = reel in, faster = faster)
+                   E = take the wheel / use        Space = spare button */
+const ROD={seen:false,ticks:[],boost:1,held:false,upT:null,cDown:false,drag:.5,dragOn:false};
+function rodHello(){if(ROD.seen)return;ROD.seen=true;toast('🎣 Fishing rod connected!','Hold the rod button to cast, crank the reel to reel in','#9be3ff')}
+const rodMouse=down=>{if(down){if(!mouseDown)canvas.dispatchEvent(new MouseEvent('mousedown',{button:0,bubbles:true}))}else window.dispatchEvent(new MouseEvent('mouseup',{button:0,bubbles:true}))};
+addEventListener('keydown',e=>{if(chatOpen||(e.code!=='KeyC'&&e.code!=='KeyX'))return;if(BZ.on||panelOpen||cmodalOpen)return;rodHello();e.preventDefault();e.stopImmediatePropagation();
+ if(e.code==='KeyC'){if(e.repeat||ROD.cDown)return;ROD.cDown=true;
+  if(SF.on){window.dispatchEvent(new KeyboardEvent('keydown',{code:'Space',bubbles:true}));return}
+  if(!DRV.on&&!SW.on)rodMouse(true)}
+ else{const now=performance.now();ROD.ticks.push(now);ROD.ticks=ROD.ticks.filter(t=>now-t<1000);const rate=ROD.ticks.length;ROD.boost=clamp(rate/7,.6,1.7);
+  if(SF.on){if(SF.phase==='reel'){SF.hold=true;clearTimeout(ROD.upT);ROD.upT=setTimeout(()=>{if(!ROD.cDown)SF.hold=false},220)}return}
+  if(!DRV.on&&!SW.on&&g.mode==='reel'){if(!ROD.held){ROD.held=true;rodMouse(true)}clearTimeout(ROD.upT);ROD.upT=setTimeout(()=>{ROD.held=false;ROD.boost=1;if(!ROD.cDown)rodMouse(false)},220)}}},true);
+addEventListener('keyup',e=>{if(e.code!=='KeyC'||!ROD.cDown)return;ROD.cDown=false;e.preventDefault();e.stopImmediatePropagation();
+ if(SF.on){window.dispatchEvent(new KeyboardEvent('keyup',{code:'Space',bubbles:true}));return}if(!DRV.on&&!SW.on&&!ROD.held)rodMouse(false)},true);
+/* v70: rod tension feedback over USB (Web Serial, Chrome/Edge) */
+const FEEL={port:null,w:null,busy:false,prev:'idle',lastTen:0,enc:new TextEncoder(),btn:null};
+function feelSend(t){if(!FEEL.w||FEEL.busy)return;FEEL.busy=true;FEEL.w.write(FEEL.enc.encode(t)).catch(()=>feelLost()).finally(()=>FEEL.busy=false)}
+function feelLost(){try{FEEL.w&&FEEL.w.releaseLock()}catch(e){}FEEL.w=null;FEEL.port=null;feelBtn()}
+function feelBtn(){if(!FEEL.btn)return;FEEL.btn.textContent=FEEL.w?'🎣 Rod feel: ON':'🎣 Connect rod feel';FEEL.btn.style.background=FEEL.w?'#1f7a4a':'#24303c'}
+async function feelOpen(port,quiet){try{if(!port.writable)await port.open({baudRate:115200});FEEL.port=port;FEEL.w=port.writable.getWriter();feelBtn();feelRead(port);feelSend('H\n');if(!quiet)toast('🎣 Rod feel connected!','The reel gets stiff and the rod rumbles when a fish pulls','#9be3ff')}catch(e){if(!quiet)toast('Could not connect the rod','Close Arduino Serial Monitor, replug the rod, and try again','#ff8a7a')}}
+function feelState(){
+ if(SF.on){const ph=SF.phase==='bite'?'bite':SF.phase==='reel'?'reel':'idle';return{ph,ten:ph==='reel'?Math.min(1,SF.ten):0,surge:ph==='reel'&&SF.surge>0,leg:!!(SF.fish&&SF.fish.legend)}}
+ const ph=g.mode==='bite'?'bite':g.mode==='reel'?'reel':'idle';return{ph,ten:ph==='reel'?Math.min(1,g.tension):0,surge:ph==='reel'&&!!g.surging,leg:!!(g.catch&&(g.catch.legend||g.catch.boss||g.catch.s&&g.catch.s.legend))}}
+function feelTick(){if(!FEEL.w)return;let st;try{st=feelState()}catch(e){return}
+ if(st.ph==='bite'&&FEEL.prev!=='bite')feelSend('B\n');
+ if(FEEL.prev==='reel'&&st.ph!=='reel'&&st.ph!=='bite')feelSend(FEEL.lastTen>.85?'S\n':'L\n');
+ FEEL.prev=st.ph;if(st.ph==='reel')FEEL.lastTen=st.ten;
+ feelSend('T'+Math.round(st.ten*100)+(st.surge?' U':'')+(st.leg?' G':'')+'\n')}
+if('serial' in navigator){
+ const b=document.createElement('button');b.id='feelbtn';b.style.cssText='position:fixed;left:6px;bottom:22px;z-index:6;font:12px sans-serif;color:#fff;border:1px solid #ffffff44;border-radius:12px;padding:4px 10px;cursor:pointer;opacity:.85';
+ b.addEventListener('click',async e=>{e.stopPropagation();if(FEEL.w){feelSend('T0\n');feelLost();return}try{const port=await navigator.serial.requestPort();await feelOpen(port)}catch(err){}});
+ document.body.appendChild(b);FEEL.btn=b;feelBtn();
+ navigator.serial.getPorts().then(ps=>{if(ps[0])feelOpen(ps[0],true)}).catch(()=>{});
+ navigator.serial.addEventListener('disconnect',ev=>{if(ev.target===FEEL.port){feelLost();toast('Rod unplugged','Plug it back in and click 🎣 Connect rod feel','#ffd166')}});
+ setInterval(()=>{try{feelTick()}catch(e){}},50)}
+window.__FEEL=FEEL;
+
+/* v71: messages FROM the rod: F<power> = swing cast, D<0-100> = drag knob */
+async function feelRead(port){if(!port.readable)return;let rd;try{rd=port.readable.getReader()}catch(e){return}const dec=new TextDecoder();let buf='';
+ try{for(;;){const {value,done}=await rd.read();if(done)break;buf+=dec.decode(value);let i;while((i=buf.indexOf('\n'))>=0){const ln=buf.slice(0,i).trim();buf=buf.slice(i+1);try{rodMsg(ln)}catch(e){}}if(buf.length>200)buf=''}}catch(e){}finally{try{rd.releaseLock()}catch(e){}}}
+function rodMsg(m){if(!m)return;const k=m[0],n=parseInt(m.slice(1));
+ if(k==='D'&&!isNaN(n)){ROD.drag=clamp(n/100,0,1);if(!ROD.dragOn){ROD.dragOn=true;toast('🎚️ Drag knob connected','Loose = safer but slower · Tight = faster but riskier','#9be3ff')}dragChip();return}
+ if(k==='F'&&!isNaN(n)){rodSwing(clamp(n/100,.05,1))}}
+function rodSwing(pw){if(panelOpen||cardOpen||chatOpen||cmodalOpen||BZ.on)return;
+ if(SF.on){if(SF.phase==='bite')window.dispatchEvent(new KeyboardEvent('keydown',{code:'Space',bubbles:true}));return}
+ if(DRV.on||SW.on||g_pl.onHelm)return;
+ if(g.mode==='bite'){hook();say('🎣 Swing! Hook set!',1.2);return}
+ if(g.mode==='idle'||g.mode==='charge'){mouseDown=false;g.power=pw;g.mode='charge';cast();say(`🎣 Swing cast! Power ${Math.round(pw*100)}%`,1.4)}}
+function dragChip(){let d=document.getElementById('dragchip');if(!d){d=document.createElement('div');d.id='dragchip';d.style.cssText='position:fixed;left:6px;bottom:48px;z-index:6;font:12px sans-serif;color:#fff;background:#24303cdd;border-radius:10px;padding:4px 9px;pointer-events:none';document.body.appendChild(d)}
+ const v=Math.round(ROD.drag*100);d.innerHTML=`🎚️ Drag ${v}% <span style="opacity:.75">${v<35?'loose · safe':v>70?'tight · risky':'medium'}</span>`}
+window.__rodMsg=rodMsg;
+/* v71: catch photo: a close-up of you holding your big catch */
+const CP={pending:null,cam:new THREE.PerspectiveCamera(42,1,.05,400)};
+function catchPhoto(obj,c){CP.pending={obj,c,wait:2,view:S.view};if(pc)S.view='third'}
+const _cpP=new THREE.Vector3(),_cpF=new THREE.Vector3(),_cpE=new THREE.Vector3();
+function cpTick(){const rr=(a,b)=>{renderer.setRenderTarget(null);renderer.render(a,b)};const P=CP.pending;if(!P)return;if(P.wait-->0)return;CP.pending=null;
+ let url=null,fish=null;try{
+  if(pc&&pc.root){pc.root.getWorldPosition(_cpP)}else{eyeW(_cpP);_cpP.y-=1.6}
+  eyeW(_cpE);camera.getWorldPosition(_cpF);_cpF.sub(_cpP).setY(0);if(_cpF.lengthSq()<1e-4)_cpF.copy(lookFlat()).negate();_cpF.normalize().negate();// player faces away from the 3rd-person camera
+  const front=_cpF.clone();// direction the player is facing
+  fish=P.obj.clone(true);const L=(P.c.len||.4);
+  const hold=_cpP.clone().addScaledVector(front,.42).setY(_cpP.y+1.25);fish.position.copy(hold);fish.rotation.set(0,Math.atan2(front.x,front.z)+Math.PI/2,.18);
+  const wasHeld=P.obj.visible;P.obj.visible=false;scene.add(fish);
+  const back=Math.max(1.9,1.5+L*1.6);CP.cam.position.copy(_cpP).addScaledVector(front,back).add(new THREE.Vector3(-front.z*.35,0,front.x*.35));CP.cam.position.y=_cpP.y+1.45;
+  CP.cam.aspect=(canvas.width||16)/(canvas.height||9);CP.cam.updateProjectionMatrix();CP.cam.lookAt(_cpP.x+front.x*.25,_cpP.y+(pc?1.35:1.25),_cpP.z+front.z*.25);
+  rr(scene,CP.cam);const src=canvas,W=640,H=480,cv=document.createElement('canvas');cv.width=W;cv.height=H;const sw=src.width,sh=src.height,sc2=Math.max(W/sw,H/sh),cw=W/sc2,ch=H/sc2;
+  cv.getContext('2d').drawImage(src,(sw-cw)/2,(sh-ch)/2,cw,ch,0,0,W,H);url=cv.toDataURL('image/jpeg',.88);
+  scene.remove(fish);P.obj.visible=wasHeld}catch(e){try{fish&&scene.remove(fish)}catch(_){}reportErr('photo',e)}
+ S.view=P.view;if(!url)return;try{sfx('shutter')}catch(e){}try{flashEl.style.transition='none';flashEl.style.opacity=.8;setTimeout(()=>{flashEl.style.transition='opacity .4s';flashEl.style.opacity=0},60)}catch(e){}
+ const c=P.c,name=c.boss?BOSS[bossKey()].name:(c.s&&c.s.name)||'Catch',cap=c.boss?'Boss defeated!':`${name} · ${Math.round((c.wt||0)*100)/100} kg · ${Math.round((c.len||0)*100)} cm`;
+ const box=document.getElementById('cbody');if(!box||document.getElementById('card').hidden)return;const d=document.createElement('div');
+ d.innerHTML=`<div style="background:#fff;padding:8px 8px 6px;border-radius:6px;transform:rotate(-2deg);box-shadow:0 6px 18px #0006;margin:6px auto 10px;max-width:330px"><img src="${url}" alt="Catch photo" style="width:100%;display:block;border-radius:3px"><div style="font:400 17px Lilita One,sans-serif;color:#223;margin-top:5px">📸 ${cap}</div></div><button id="cpsave" style="font:13px sans-serif;padding:5px 12px;border-radius:10px;border:0;background:#2f8fff;color:#fff;cursor:pointer">💾 Save photo</button>`;
+ box.prepend(d);document.getElementById('cpsave').addEventListener('click',ev=>{ev.stopPropagation();cpSave(url,name)});window.__lastPhoto=url}
+function cpSave(url,name){const fn=`catch-${String(name).toLowerCase().replace(/[^a-z0-9]+/g,'-')}-${Date.now()}.jpg`;
+ const fallback=()=>{const a=document.createElement('a');a.href=url;a.download=fn;document.body.appendChild(a);a.click();a.remove();toast('📸 Photo saved','Check your Downloads folder')};
+ if(window.claude&&window.claude.use){window.claude.use('downloads').then(async dl=>{if(!dl){fallback();return}try{const b=await (await fetch(url)).blob();await dl.save({filename:fn,data:b});toast('📸 Photo saved','Check your Downloads folder')}catch(e){toast('📸 Photo not saved','','#cfe4ff')}}).catch(fallback)}else fallback()}
+window.__catchPhoto=catchPhoto;
+
+/* v72: put every city car and bus on its road right away (they used to wait at the lake centre until you went on land) */
+function trafPlace(){for(const c of TRAF){if(c.x!=null||!c.r||!c.c)continue;try{let [x,z,dx,dz]=routeAt(c.r,c.s);dx*=c.dir;dz*=c.dir;const px=x-dz*3.4,pz=z+dx*3.4;c.x=px;c.z=pz;c.c.g.position.set(px,surfY(px,pz)+.02,pz);c.c.g.rotation.y=Math.atan2(dx,dz)}catch(e){}}}
+trafPlace();setInterval(trafPlace,1000);
 /* ================= go ================= */
 $('#unstuck').addEventListener('click',e=>{e.stopPropagation();const T=(n,f)=>{try{f()}catch(err){reportErr&&reportErr('unstuck '+n,err)}};
  T('photo',()=>{if(PH.on)photoToggle()});PH.on=false;document.body.classList.remove('photo');T('panel',()=>{$('#panel').hidden=true;panelOpen=false});cardOpen=false;chatOpen=false;T('cm',()=>{cmodalOpen=false;$('#cmodal').hidden=true});
@@ -4249,7 +4330,7 @@ let last=performance.now();
 const ERRS=new Set();function reportErr(where,e){const m=(e&&e.message)||String(e),k=where+m;if(ERRS.has(k)||ERRS.size>6)return;ERRS.add(k);let b=document.getElementById('errbox');if(!b){b=document.createElement('div');b.id='errbox';b.style.cssText='position:fixed;left:10px;bottom:10px;max-width:46vw;z-index:99999;background:rgba(150,20,20,.92);color:#fff;font:12px/1.35 monospace;padding:8px 10px;border-radius:8px;pointer-events:none;white-space:pre-wrap';document.body.appendChild(b)}const ln=((e&&e.stack)||'').split('\n').find(l=>/index|html|<anonymous>/.test(l))||'';b.textContent+=(b.textContent?'\n':'')+'⚠ '+where+': '+m+(ln?'\n   '+ln.trim().slice(0,140):'');console.error(where,e)}
 addEventListener('error',ev=>reportErr('page',ev.error||ev.message));addEventListener('unhandledrejection',ev=>reportErr('promise',ev.reason));
 const GT=(n,f)=>{try{f()}catch(e){reportErr(n,e)}};
-renderer.setAnimationLoop(now=>{const dt=Math.min(.05,(now-last)/1000);last=now;GT('ex2',()=>ex2Tick(dt));GT('ex3',()=>ex3Tick(dt));GT('ex4',()=>ex4Tick(dt));GT('crash',()=>{crashTick(dt);crash2Tick(dt)});GT('wild',()=>wildTick(dt));GT('wp',()=>wpTick());GT('police',()=>{wantedTick(dt);thiefTick(dt)});GT('gym',()=>gymTick(dt));GT('sf',()=>sfTick(dt));GT('prog',()=>progTick(dt));GT('time',()=>timeTick(dt));GT('tour',()=>tourTick(dt));GT('deliv',()=>delivTick(dt));if(CUT.on){GT('cut',()=>cutTick(dt));GT('cutdraw',()=>{if(!CUT.on)return;const rp=composer.passes[0];rp.scene=CUT.scene;rp.camera=CUT.cam;try{composer.render(dt)}finally{rp.scene=scene;rp.camera=camera}});if(!PH.on){GT('update',()=>update(dt))}}else if(BZ.on){GT('biz',()=>bizUpdate(dt));GT('bizdraw',()=>{const rp=composer.passes[0];rp.scene=BZ.cur.scene;rp.camera=BZ.cur.cam;try{composer.render(dt)}finally{rp.scene=scene;rp.camera=camera}})}else{if(!PH.on){GT('update',()=>update(dt));GT('skp',()=>skpTick(dt));GT('raid',()=>raidTick(dt));GT('traffic',()=>trafficTick(dt))}GT('draw',()=>composer.render(dt));if(PH.snap){PH.snap=false;GT('photo',()=>photoSnap())}}if(LATE.prev)GT('prev',()=>prevRender(dt))});
+renderer.setAnimationLoop(now=>{const dt=Math.min(.05,(now-last)/1000);last=now;GT('ex2',()=>ex2Tick(dt));GT('ex3',()=>ex3Tick(dt));GT('ex4',()=>ex4Tick(dt));GT('crash',()=>{crashTick(dt);crash2Tick(dt)});GT('wild',()=>wildTick(dt));GT('wp',()=>wpTick());GT('police',()=>{wantedTick(dt);thiefTick(dt)});GT('gym',()=>gymTick(dt));GT('sf',()=>sfTick(dt));GT('prog',()=>progTick(dt));GT('time',()=>timeTick(dt));GT('tour',()=>tourTick(dt));GT('deliv',()=>delivTick(dt));if(CUT.on){GT('cut',()=>cutTick(dt));GT('cutdraw',()=>{if(!CUT.on)return;const rp=composer.passes[0];rp.scene=CUT.scene;rp.camera=CUT.cam;try{composer.render(dt)}finally{rp.scene=scene;rp.camera=camera}});if(!PH.on){GT('update',()=>update(dt))}}else if(BZ.on){GT('biz',()=>bizUpdate(dt));GT('bizdraw',()=>{const rp=composer.passes[0];rp.scene=BZ.cur.scene;rp.camera=BZ.cur.cam;try{composer.render(dt)}finally{rp.scene=scene;rp.camera=camera}})}else{if(!PH.on){GT('update',()=>update(dt));GT('skp',()=>skpTick(dt));GT('raid',()=>raidTick(dt));GT('traffic',()=>trafficTick(dt))}GT('draw',()=>composer.render(dt));GT('cphoto',cpTick);if(PH.snap){PH.snap=false;GT('photo',()=>photoSnap())}}if(LATE.prev)GT('prev',()=>prevRender(dt))});
 </script>
-<div style="position:fixed;left:6px;bottom:4px;font:11px sans-serif;color:#fff;opacity:.35;z-index:5;pointer-events:none">v68</div>
+<div style="position:fixed;left:6px;bottom:4px;font:11px sans-serif;color:#fff;opacity:.35;z-index:5;pointer-events:none">v72</div>
 </body></html>
