@@ -129,7 +129,7 @@ body.onland #hint,body.onland #prompt{display:none}
 <canvas id="c"></canvas>
 <div class="hud" id="top"><span class="chip" id="area">Sunset Lake</span><span class="chip" id="wxchip">☀️</span><span class="chip lv" id="lvchip">Lv 1</span><span class="chip" id="boatchip" hidden></span><span class="chip">Coins <span id="coins">0</span></span><span class="chip">Cooler <span id="cnum">0</span></span><span class="chip" id="coords">X 0, Z 0</span></div>
 <div class="hud" id="chatbox"><div id="clog"></div><input id="cin" maxlength="120" autocomplete="off" placeholder="Say something… Enter to send, Esc to cancel"></div>
-<div class="hud" id="keys"><kbd>E</kbd> Wheel &nbsp;<kbd>T</kbd> Chat &nbsp;<kbd>B</kbd> Shop &nbsp;<kbd>E</kbd> at the dock: drive &nbsp;<kbd>J</kbd> Journal<br><kbd>G</kbd> Traps &nbsp;<kbd>V</kbd> Dive &nbsp;<kbd>P</kbd> Camera<br><span id="bosskey"></span></div>
+<div class="hud" id="keys"><span id="khint"></span><br><span id="bosskey"></span></div>
 <div class="hud" id="flare"><i></i><i></i><i></i><i></i><i></i><i></i></div>
 <div class="hud" id="cross"></div>
 <div class="hud" id="msg"></div>
@@ -157,9 +157,9 @@ body.onland #hint,body.onland #prompt{display:none}
     <li><kbd>B</kbd> shop and permits &nbsp; <kbd>J</kbd> journal &nbsp; <kbd>F</kbd> summon a boss &nbsp; <kbd>Esc</kbd> pause</li>
   </ul>
   <button id="play" disabled>Loading 3D…</button>
-  <div style="opacity:.45;font-size:12px;margin-top:6px">version 62</div>
+  
   <button id="unstuck" style="display:block;margin:10px auto 0;background:#2b3442;color:#fff;border:1px solid #556;border-radius:10px;padding:8px 14px;font-weight:700;cursor:pointer">Stuck? Click here</button>
-  <p id="note">Best on a computer with a mouse. 3D nature, characters and animations by Quaternius (CC0).</p>
+  <div id="ldbar" style="width:min(360px,80vw);height:10px;border-radius:5px;background:#ffffff22;margin:10px auto 4px;overflow:hidden"><i style="display:block;height:100%;width:5%;background:linear-gradient(90deg,#ffb070,#ffd166);transition:width .4s"></i></div><div id="ldtip" style="font-size:14px;opacity:.85;min-height:20px;margin-bottom:6px"></div><p id="note">Works with a mouse and keyboard, or touch controls on phones and tablets. 3D nature, characters and animations by Quaternius (CC0).</p>
 </div></div>
 
 <div class="over" id="panel" hidden><div class="pbox">
@@ -264,7 +264,7 @@ const SP=[
  {a:'shell',id:'bluecrab',name:'Blue Crab',c:'#3a6ab0',d:'#1a3060',b:'#f0e8e0',h:.45,min:.2,max:.6,dm:0,str:.3,w:6,v:35,L:[15,22]},
  {a:'shell',id:'stonecrab',name:'Stone Crab',c:'#a0402a',d:'#3a1a10',b:'#f0d8c0',h:.45,min:.3,max:.8,dm:0,str:.3,w:3,v:45,L:[12,18]},
  {a:'shell',id:'kingcrab',name:'King Crab',c:'#c03a2a',d:'#6a1a10',b:'#f8d0b0',h:.45,min:2,max:8,dm:0,str:.3,w:1,v:30,L:[60,120]},
- {a:'shell',id:'lobster',name:'Lobster',c:'#8a2a1a',d:'#3a100a',b:'#e08060',h:.25,min:.5,max:4,dm:0,str:.3,w:4,v:40,L:[25,60]},
+ {a:'lake',id:'whiskers',name:'Old Whiskers',c:'#4a4436',d:'#1e1a12',b:'#c8b890',h:.3,min:40,max:80,dm:0,str:2.6,w:0,v:40,L:[180,260],legend:1},{a:'ocean',id:'ghostmarlin',name:'The Ghost Marlin',c:'#dfe8ee',d:'#8aa0b0',b:'#ffffff',h:.28,min:400,max:700,dm:0,str:3,w:0,v:25,L:[400,520],legend:1},{a:'lava',id:'emberking',name:'The Ember King',c:'#ff5a1a',d:'#5a0a00',b:'#ffe07a',h:.35,min:90,max:160,dm:0,str:3,w:0,v:45,L:[220,300],legend:1},{a:'ice',id:'frostjaw',name:'Frostjaw',c:'#bfe8ff',d:'#3a6a8a',b:'#ffffff',h:.28,min:25,max:45,dm:0,str:2.4,w:0,v:50,L:[150,200],legend:1},{a:'shell',id:'lavascorp',name:'Lava Scorpion',c:'#3a1410',d:'#120606',b:'#ff7a2a',h:.25,min:.3,max:2.5,dm:0,str:.9,w:3,v:70,L:[18,40],lavaRod:1},{a:'shell',id:'magmacrab',name:'Magma Crab',c:'#5a1a0e',d:'#1a0804',b:'#ffb04a',h:.45,min:.5,max:3,dm:0,str:.6,w:2,v:80,L:[15,30],lavaRod:1},{a:'shell',id:'lobster',name:'Lobster',c:'#8a2a1a',d:'#3a100a',b:'#e08060',h:.25,min:.5,max:4,dm:0,str:.3,w:4,v:40,L:[25,60]},
  {a:'lava',id:'ember',name:'Ember Minnow',c:'#ff8a3d',d:'#9c2a0c',b:'#ffd36b',h:.28,min:.1,max:.8,dm:0,str:.6,w:30,v:14,L:[22,34]},
  {a:'lava',id:'cinder',name:'Cinder Bass',c:'#5a4a48',d:'#231a1a',b:'#ff9a4a',h:.27,min:1,max:5,dm:1,str:1.4,w:20,v:16,L:[34,60],sp:1},
  {a:'lava',id:'puffer',name:'Blaze Pufferfish',c:'#ff9a2e',d:'#a33a0a',b:'#ffe0a0',h:.45,min:.5,max:3,dm:1,str:1.2,w:16,v:20,L:[24,40],sp:1},
@@ -332,6 +332,7 @@ if(!S.viewSet)S.view='first';
 const canvas=$('#c');
 let renderer;
 try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});}catch(e){$('#play').textContent='3D is not supported in this browser';throw e}
+if(S.gfxAuto==null&&navigator.webdriver)S.gfxAuto=0;if(S.gfxAuto==null&&(Object.keys(S.journal||{}).length||S.coins>0)){S.gfxAuto=0;S.gfxWhy='manual'}if(S.gfxAuto==null){S.gfxAuto=1;try{const mob=/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent),c=navigator.hardwareConcurrency||4,mem=navigator.deviceMemory||4;S.gfx=mob?(c>=6?'low':'potato'):c<=4||mem<=4?'low':c>=10&&mem>=8?'ultra':'high';S.gfxWhy='auto';save()}catch(e){}}
 const GFX={potato:{pr:.75,ms:0,sh:512},low:{pr:1,ms:0,sh:1024},high:{pr:1.5,ms:4,sh:2048},ultra:{pr:2,ms:8,sh:4096}}[S.gfx]||{pr:1.5,ms:4,sh:2048};
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,GFX.pr));
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.5;
@@ -712,7 +713,7 @@ function lookFlat(){camera.getWorldDirection(look);look.y=0;if(look.lengthSq()<1
 function nearPoint(v){eyeW(camW);return v.copy(camW).addScaledVector(lookFlat(),2.5).setY(0)}
 function pickFish(list,bonus=0){const L=BAITS[S.bait].luck+bonus+petFx('luck')+(S.rod===CRAFT_I?(RODS[CRAFT_I].luck||0):0),ws=list.map(s=>s.w*(s.w<10?1+L*1.2:1)*wxFishW(s));let r=Math.random()*ws.reduce((a,b)=>a+b,0);for(let i=0;i<list.length;i++){r-=ws[i];if(r<=0)return list[i]}return list[0]}
 function rollFish(s){const wt=s.min+(s.max-s.min)*Math.random()**2,k=(wt-s.min)/(s.max-s.min);return{s,wt,len:(s.L[0]+(s.L[1]-s.L[0])*k)/100,depth:rnd(s.dm,s.dm+3),x:rnd(.1,.9)}}
-function rollNearby(){const all=SP.filter(s=>s.a===fishArea()),ok=all.filter(s=>s.dm<=RODS[S.rod].dm),bn=(g.spot&&g.spot.hot?1.5:0)+(S.area==='ocean'?Math.hypot(boat.x,boat.z)/450:0);g.nearby=[];for(let i=0;i<(bn?4:3);i++)g.nearby.push(rollFish(pickFish(ok.length?ok:all,bn)));g.nearby.push(rollFish(pickFish(all,bn)))}
+function rollNearby(){const all=SP.filter(s=>s.a===fishArea()||(fishArea()==='lava'&&s.lavaRod)),ok=all.filter(s=>s.dm<=RODS[S.rod].dm),bn=(g.spot&&g.spot.hot?1.5:0)+(S.area==='ocean'?Math.hypot(boat.x,boat.z)/450:0);g.nearby=[];for(let i=0;i<(bn?4:3);i++)g.nearby.push(rollFish(pickFish(ok.length?ok:all,bn)));g.nearby.push(rollFish(pickFish(all,bn)))}
 
 /* ================= areas ================= */
 function applyArea(){const a=S.area,lv=a==='lava',oc=a==='ocean'||a==='island',q=SKY[lv?'lava':skyKey(a)];
@@ -768,9 +769,9 @@ function cast(){const Bo=BOATS[S.boat],dir=lookFlat().clone();
  const R=AREAS[S.area].R+25,r=Math.hypot(g.land.x,g.land.z);if(r>R)g.land.multiplyScalar(R/r);
  if(iceOn()){let best=null,bd=9;for(const h of ICEH){const d=Math.hypot(h.x-g.land.x,h.z-g.land.z);if(d<bd){bd=d;best=h}}if(!best){say('🧊 Cast into an ice hole (the dark circles in the ice)!',2.2);g.mode='idle';bobber.visible=false;return}g.land.set(best.x,0,best.z)}
  g.from.copy(tip);g.flyT=0;g.flyDur=.5+g.power*.7;g.flyH=1.2+g.power*4;g.mode='fly';g.castSwing=1;bobber.visible=true}
-function hook(){const c=g.catch;g.mode='reel';g.p=.12;g.tension=.15;g.stamina=1;g.surging=false;g.surgeT=rnd(.8,1.6);g.start.copy(g.land);g.jump=-1;
+function hook(){const c=g.catch;g.style=c.fish?styleOf(c.s):'normal';try{styleSay(c)}catch(e){}g.mode='reel';g.p=.12;g.tension=.15;g.stamina=1;g.surging=false;g.surgeT=rnd(.8,1.6);g.start.copy(g.land);g.jump=-1;
  if(c.fish){g.fight=fishObj(c.s,c.len);g.fight.visible=false;scene.add(g.fight)}else if(c.chest){g.fight=makeChest();g.fight.visible=false;scene.add(g.fight)}
- say(c.boss?'BOSS FIGHT!':c.chest?'Something heavy…':'Fish on!',c.boss?2:1.2);if(c.boss)g.shake=1}
+ if(c.boss||c.chest)say(c.boss?'BOSS FIGHT!':'Something heavy…',c.boss?2:1.2);if(c.boss||c.legend)g.shake=1}
 function endFight(msg){if(g.fight){scene.remove(g.fight);g.fight=null}const c=g.catch;g.mode='idle';g.catch=null;bobber.visible=false;say(msg);if(c&&c.boss&&g.boss)g.boss.state='sink'}
 function land(){const c=g.catch;if(g.fight){scene.remove(g.fight);g.fight=null}g.mode='idle';g.catch=null;bobber.visible=false;nearPoint(tmp);splash(tmp,70,3);ripple(tmp,1.5);
  let html,obj=null,dist=.8;
@@ -781,7 +782,8 @@ function land(){const c=g.catch;if(g.fight){scene.remove(g.fight);g.fight=null}g
  else{const s=c.s,wt=Math.round(c.wt*100)/100,val=Math.max(1,Math.round(wt*s.v*.65)),j=S.journal[s.id];
   S.journal[s.id]={n:(j?j.n:0)+1,best:Math.max(j?j.best:0,wt)};S.bossCharge[S.area]=(S.bossCharge[S.area]||0)+1;S.cooler.push({id:s.id,wt,val});onCatch(s,wt,val);
   const gold=g.gold;g.gold=false;const shown=(S.cooler[S.cooler.length-1]||{val}).val;obj=fishObj(s,c.len);if(gold)obj.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.color.set(0xffd23a);if(o.material.emissive)o.material.emissive.set(0x6a4a00);o.material.metalness=.85;o.material.roughness=.25}});dist=.45+c.len*.8;
-  html=`${gold?'<span class="tag" style="background:#ffd23a;color:#3a2a00">✨ Legendary golden fish!</span>':!j?'<span class="tag">New species!</span>':wt>j.best?'<span class="tag">New record!</span>':''}<h2>${gold?'Golden ':''}${s.name}</h2><p>${wt} kg · ${Math.round(c.len*100)} cm · worth ${fmt(shown)} coins</p>`}
+  if(s.legend){S.legends=S.legends||{};const first=!S.legends[s.id];S.legends[s.id]=(S.legends[s.id]||0)+1;if(first){const bonus=1500;S.coins+=bonus;toast(`🌟 YOU CAUGHT ${s.name.toUpperCase()}!`,`A true legend! +${fmt(bonus)} bonus coins`,'#ffd700');try{sfx('level')}catch(e){}}}
+  html=`${s.legend?'<span class="tag" style="background:linear-gradient(90deg,#ffd23a,#ff7a3a);color:#2a1400;font-size:18px">🌟 LEGENDARY FISH!</span> ':''}${gold?'<span class="tag" style="background:#ffd23a;color:#3a2a00">✨ Legendary golden fish!</span>':!j?'<span class="tag" style="background:#ff3a6a;color:#fff;font-size:18px;transform:rotate(-4deg);display:inline-block">NEW!</span>':wt>j.best?'<span class="tag">New record!</span>':''}<h2 style="font-size:34px">${gold?'Golden ':''}${s.name}</h2><p>${rarityChip(s)} ${styleChip(s)}</p><p>${wt} kg · ${Math.round(c.len*100)} cm · worth ${fmt(shown)} coins</p>`}
  save();renderUI();
  if(obj){obj.position.set(0,-.05,-dist);obj.rotation.set(.1,-Math.PI/2+.5,0);camera.add(obj);g.held=obj}
  showCard(html)}
@@ -862,18 +864,18 @@ function update(dt){t+=dt;const R=crewHas('mate')?Object.assign({},RODS[S.rod],{
   if(g.boss&&g.boss.state!=='sink'&&!g.catch){bossPoint(tmp);if(Math.hypot(g.land.x-tmp.x,g.land.z-tmp.z)<14){g.catch={boss:true};g.waitT=Math.min(g.waitT,.6)}}
   g.waitT-=dt;if(g.nib>0)g.nib-=dt;if(g.waitT<1.4&&g.waitT>.2&&g.nib<=0&&Math.random()<dt*2.5){g.nib=.22;ripple(g.land,.4)}
   if(g.waitT<=0){if(!g.catch){if(Math.random()<.06*(has('hat')?2:1))g.catch={chest:true};else{const ok=g.nearby.filter(n=>n.s.dm<=R.dm),n=ok[Math.floor(Math.random()*ok.length)]||g.nearby[0];g.catch={fish:true,s:n.s,wt:n.wt,len:n.len}}}
-   g.mode='bite';g.biteT=g.catch.boss?1.3:.9+.1*S.rod;tmp.copy(g.land).setY(waveH(g.land.x,g.land.z));splash(tmp,25,1.4);ripple(g.land,1)}
+   try{if(g.catch&&g.catch.fish&&!g.catch.boss)legendRoll()}catch(e){}g.mode='bite';g.biteT=g.catch.boss?1.3:.9+.1*S.rod+(g.catch.legend?.3:0);tmp.copy(g.land).setY(waveH(g.land.x,g.land.z));splash(tmp,25,1.4);ripple(g.land,1);try{bitePop(g.catch)}catch(e){}}
   if(g.mode==='wait'||g.mode==='bite')bobber.position.set(g.land.x,waveH(g.land.x,g.land.z)+Math.sin(t*2.2)*.015-(g.nib>0?.05:0),g.land.z);sag=.5}
  else if(g.mode==='bite'){g.biteT-=dt;bobber.position.set(g.land.x+Math.sin(t*40)*.03,waveH(g.land.x,g.land.z)-.17+Math.sin(t*25)*.04,g.land.z);sag=.2;if(Math.random()<dt*8)ripple(g.land,.6);
   if(g.biteT<=0){const wasBoss=g.catch&&g.catch.boss;resetFishing();say(wasBoss?'The boss tore off your bait! Cast again.':'Too slow! It stole your bait.')}}
- else if(g.mode==='reel'){const c=g.catch,str=c.boss?BOSS[bossKey()].str*1.1:c.chest?.33:c.s.str*(.6+.5*c.wt/c.s.max);
+ else if(g.mode==='reel'){const c=g.catch,str=c.boss?BOSS[bossKey()].str*1.1:c.chest?.33:c.s.str*(.6+.5*c.wt/c.s.max)*(g.style==='steady'?1.2:g.style==='easy'?.6:1);
   const ratio=str*(.45+.55*g.stamina)/R.str;
-  if(!c.chest){g.surgeT-=dt;g.surgeAge+=dt;if(g.surgeT<=0){g.surging=!g.surging;g.surgeAge=0;g.surgeT=g.surging?rnd(c.boss?.6:.4,c.boss?1.1:.9):rnd(.8,c.boss?2:2.4);
-   if(g.surging&&c.boss)g.shake=.7;if(g.surging&&c.fish&&Math.random()<.45&&g.jump<0)g.jump=0}}
+  if(!c.chest){g.surgeT-=dt;g.surgeAge+=dt;if(g.surgeT<=0){g.surging=!g.surging;g.surgeAge=0;g.surgeT=g.surging?rnd(c.boss?.6:.4,c.boss?1.1:.9):rnd(.8,c.boss?2:2.4);if(g.style==='steady'||g.style==='easy'){g.surging=false;g.surgeT=9}if(g.style==='runner'&&g.surging)g.surgeT*=1.7;
+   if(g.surging&&(c.boss||c.legend))g.shake=.7;if(g.surging&&c.fish&&Math.random()<(g.style==='jumper'?.9:.45)&&g.jump<0)g.jump=0}}
   const hit=g.surging&&(!c.boss||g.surgeAge>.3);
-  if(mouseDown&&!ui){g.p+=(.21+.03*S.rod)*Bo.reel*(c.boss?.5:1)*dt;g.tension+=(.4*ratio+(hit?(c.boss?1.6:1.1)*ratio:0))*dt}
+  if(mouseDown&&!ui){g.p+=(.21+.03*S.rod)*Bo.reel*(c.boss?.5:c.legend?.55:1)*dt;g.tension+=(.4*ratio+(hit?(c.boss?1.6:1.1)*ratio:0))*dt}
   else{g.tension-=.8*dt;g.p-=.05*ratio*dt*(hit?2.5:1)}
-  g.stamina=Math.max(0,g.stamina-(c.boss?.03:.05)*dt);g.tension=Math.max(0,g.tension);
+  g.stamina=Math.max(0,g.stamina-(c.boss?.03:g.style==='steady'?.025:.05)*dt);if(hit&&g.style==='runner'&&mouseDown)g.p-=.07*dt;g.tension=Math.max(0,g.tension);
   if(g.tension>=1)endFight(c.chest?'Snap! The chest sank.':c.boss?'SNAP! The boss broke free!':'Snap! The line broke.');
   else if(g.p<=0)endFight(c.boss?'The boss escaped into the deep…':'It got away…');
   else if(g.p>=1)land();
@@ -958,7 +960,7 @@ applyLook();
 function poseBody(){if(DRV.on){bodyG.visible=false;handR.visible=handL.visible=false;return}const helm=g_pl.onHelm,br=Math.sin(t*1.7)*.004,th3=third();bodyG.visible=!SW.on&&!th3;
  if(BI){bodyG.position.set(camLocal.x,BI.floor,camLocal.z);bodyG.rotation.y=helm?0:yaw}
  if(th3){handR.visible=handL.visible=false;return}camera.updateMatrixWorld(true);
- if(SW.on){gunG.updateMatrixWorld(true);_f.set(0,0,-1);placeHand(handR,toCam(gunG.localToWorld(_a.set(0,-.07,.02))).add(_b.set(0,br,0)),_f2.set(0,.12,-1).normalize(),1.4,1.1,-.15);
+ if(SW.on&&SWC.out){handR.visible=handL.visible=false;return}if(SW.on){gunG.updateMatrixWorld(true);_f.set(0,0,-1);placeHand(handR,toCam(gunG.localToWorld(_a.set(0,-.07,.02))).add(_b.set(0,br,0)),_f2.set(0,.12,-1).normalize(),1.4,1.1,-.15);
   placeHand(handL,toCam(gunG.localToWorld(_a.set(0,-.045,-.32))),_f2.set(.25,.1,-1).normalize(),.95,.8,.35);return}
  if(helm){const W=BI.wheel;
   if(W&&BOATS[S.boat].kind!=='row'){W.updateMatrixWorld(true);for(const [h,a0,rl] of[[handR,-.5,-.7],[handL,Math.PI+.5,.7]]){const a=a0;toCam(W.localToWorld(_a.set(Math.cos(a)*.2,Math.sin(a)*.2,0)));
@@ -992,7 +994,7 @@ function genOrders(){const R=RECIPES.filter(r=>r.lvl<=S.rest.lvl);if(!R.length)r
  while(S.rest.orders.length<3&&pool.length){const [r,sp]=pick(pool);S.rest.orders.push({who:pick(CUST),r,s:sp,bonus:Math.round(rnd(13,17))/10})}save()}
 function bestFish(id){let bi=-1;S.cooler.forEach((c,i)=>{if(c.id===id&&(bi<0||c.val>S.cooler[bi].val))bi=i});return bi}
 function cook(i,rid,bonus=1,who){const c=S.cooler[i];if(!c)return;const r=rcById(rid),v=Math.round(c.val*r.mult*bonus);S.cooler.splice(i,1);S.coins+=v;S.rest.served++;save();renderUI();renderRest();
- say(`${r.name} served! +${fmt(v)} coins`,2.2);if(who)setTimeout(()=>chat(who,pick(['Delicious! Best meal all week.','Wow, so fresh!','10 out of 10, would eat again.','My compliments to the chef!']),'#ffd166'),900)}
+ say(`${r.name} served! +${fmt(v)} coins`,2.2);if(who&&/^⭐/.test(who)){S.rest.ratings=S.rest.ratings||[];S.rest.ratings.push(5,5,5);S.rest.fame=(S.rest.fame||0)+1;toast('⭐ The VIP loved it!',`Your restaurant got famous: ${S.rest.fame} VIP review${S.rest.fame>1?'s':''}`,'#ffd700');try{addXP(60)}catch(e){}}if(who)setTimeout(()=>chat(who,pick(['Delicious! Best meal all week.','Wow, so fresh!','10 out of 10, would eat again.','My compliments to the chef!']),'#ffd166'),900)}
 function renderRest(){const lv=S.rest.lvl,next=RLV[lv+1],mb=bizSave('mart').built;
  let h=`<p style="color:#9fb2b5;font-weight:700">Buy these in the city: park your boat at the dock, press E and drive there. Each one you open earns money while you're away once all its staff are hired.</p><div class="grid">`+Object.keys(LOCS).map(k=>{const L=LOCS[k],own=bzOpen(k),em=L.type==='hotel'?'🏨':L.type==='house'?'🏠':L.type==='rest'?'🍔':L.type==='mart'?'🪱':'🎣';return rcard(em,locName(k),own?`Yours · ${fmt(bizSave(k).earned)} coins earned`:L.need&&!bzOpen(L.need)?`Open ${locName(L.need)} first`:`For sale in the city · ${fmt(L.cost)}`,own?'':'<button disabled>In the city 🚗</button>',own?'own':'')}).join('')+`</div>`+`<div class="row"><div>${RLV[lv].name}${lv?` · ${S.rest.served} dishes served`:''}<small>${lv?'Cook your catch here for way more coins than selling it raw.':'Build a restaurant on the lake shore to cook your fish into dishes.'}</small></div>${!lv?'<button disabled>Buy it in the city 🚗</button>':next?`<button data-rup="1" ${S.coins<next.cost?'disabled':''}>Upgrade to ${next.name} · ${fmt(next.cost)}</button>`:'<button disabled>Max level</button>'}</div>`;
  h+=`<p style="color:#9fb2b5;font-weight:700;margin:6px 0">Menu: ${RECIPES.map(r=>`<span style="color:${r.lvl<=lv?'#9dffb0':'#56707a'}">${r.name} ×${r.mult}${r.lvl>lv?` (${RLV[r.lvl].name})`:''}</span>`).join(' · ')}</p>`;
@@ -1025,11 +1027,11 @@ function updateBuoys(){const here=new Set(S.traps.placed.filter(p=>p.area===S.ar
 const trapCount=p=>Math.min(4+trapUp('size'),Math.floor((Date.now()-p.t0)/(90000*(1-.2*trapUp('speed')))));
 function nearTrap(){eyeW(camW);let best=null,bd=7;for(const p of S.traps.placed)if(p.area===S.area){const d=Math.hypot(p.x-camW.x,p.z-camW.z);if(d<bd){bd=d;best=p}}return best}
 const avail=k=>S.traps[k]-S.traps.placed.filter(p=>p.kind===k).length;
-function trapPrompt(){if(S.area==='lava'||panelOpen)return'';const p=nearTrap();if(p){const n=trapCount(p);return `Press G to pull up your ${TRAPS[p.kind].name.toLowerCase()} (${n?n+' inside':'not ready yet'})`}return''}
-function trapCatch(kind){const rr=trapUp('rare');if(S.area==='lake')return Math.random()<.1*rr?'bluecrab':'crayfish';if(Math.random()<.1*rr)return kind==='lob'?'kingcrab':'lobster';if(kind==='lob')return Math.random()<.85?'lobster':'kingcrab';const r=Math.random();return r<.6?'bluecrab':r<.92?'stonecrab':'kingcrab'}
+function trapPrompt(){if(panelOpen)return'';const p=nearTrap();if(p){const n=trapCount(p);return `Press G to pull up your ${TRAPS[p.kind].name.toLowerCase()} (${n?n+' inside':'not ready yet'})`}return''}
+function trapCatch(kind){const rr=trapUp('rare');if(S.area==='lava')return Math.random()<.65?'lavascorp':'magmacrab';if(S.area==='lake')return Math.random()<.1*rr?'bluecrab':'crayfish';if(Math.random()<.1*rr)return kind==='lob'?'kingcrab':'lobster';if(kind==='lob')return Math.random()<.85?'lobster':'kingcrab';const r=Math.random();return r<.6?'bluecrab':r<.92?'stonecrab':'kingcrab'}
 function addCatch(id,wtOverride){const s=spById(id),wt=Math.round((wtOverride??(s.min+(s.max-s.min)*Math.random()**2))*100)/100,val=Math.max(1,Math.round(wt*s.v*.65)),j=S.journal[id];
  S.journal[id]={n:(j?j.n:0)+1,best:Math.max(j?j.best:0,wt)};S.cooler.push({id,wt,val});onCatch(s,wt,val);return{s,wt,val,isNew:!j}}
-function trapAction(){if(panelOpen||cardOpen||chatOpen||SW.on||g_pl.onHelm)return;if(S.area==='lava'){say('Traps would melt in here!',1.8);return}
+function trapAction(){if(panelOpen||cardOpen||chatOpen||SW.on||g_pl.onHelm)return;
  const p=nearTrap();
  if(p){const n=trapCount(p),got=[];for(let i=0;i<n;i++)got.push(addCatch(trapCatch(p.kind)));S.traps.placed.splice(S.traps.placed.indexOf(p),1);splash(tmp.set(p.x,0,p.z),40,2);ripple(tmp,1.2);save();renderUI();
   say(n?`Pulled up ${n}: ${[...new Set(got.map(x=>x.s.name))].join(', ')}!`:'Empty… leave it longer next time.',2.6);return}
@@ -1109,17 +1111,18 @@ function diveAction(){if(panelOpen||cardOpen||chatOpen)return;
  tmp.copy(camera.position).setY(0);splash(tmp,80,3);ripple(tmp,1.6);
  SW.fish=[];for(let i=0;i<18;i++)SW.fish.push(spawnSwimFish());SW.critters=[];for(let i=0;i<7;i++)SW.critters.push(spawnCritter());
  say('Splash! Hold your breath…',1.8)}
-function exitSwim(msg){if(SW.sub){SW.sub=false;subLight.visible=false;$('#subui').hidden=true}for(const f of SW.fish)uwG.remove(f.obj);for(const c of SW.critters)uwG.remove(c.m);SW.fish=[];SW.critters=[];
+function exitSwim(msg){swIn();if(SWC.diver)SWC.diver.root.visible=false;gunG.visible=true;if(SW.sub){SW.sub=false;subLight.visible=false;$('#subui').hidden=true}for(const f of SW.fish)uwG.remove(f.obj);for(const c of SW.critters)uwG.remove(c.m);SW.fish=[];SW.critters=[];
  SW.on=false;SW.under=false;uwG.visible=false;gunG.visible=false;spear.visible=false;spLine.visible=false;SW.spear.fish=null;
  const wy=yaw;boatG.add(camera);yaw=wy-boat.yaw;g_pl.x=0;g_pl.z=BI.walk.z0-.3;g_pl.onHelm=false;camLocal.set(g_pl.x,BI.floor+1.95,g_pl.z);applyArea();if(msg)say(msg,2)}
 function setUnder(u){if(u===SW.under)return;SW.under=u;if(u){scene.fog=uwFog;scene.background=uwBg;sky.visible=false;clouds.visible=false;water.visible=false;uwSurf.visible=true;renderer.toneMappingExposure=.6}else{clouds.visible=false;applyArea();uwSurf.visible=false}}
-function fireSpear(){const sp=SW.spear;if(sp.state!=='ready'||SW.surf)return;loaded.visible=false;loaded.getWorldPosition(sp.pos);camera.getWorldDirection(sp.dir);sp.state='fly';sp.dist=0;sp.fish=null;spear.visible=true;spLine.visible=true;
+function fireSpear(){const sp=SW.spear;if(sp.state!=='ready'||SW.surf)return;loaded.visible=false;loaded.getWorldPosition(sp.pos);if(SWC.out)sp.pos.copy(SWC.pos).addScaledVector(camera.getWorldDirection(_swd),.8);camera.getWorldDirection(sp.dir);sp.state='fly';sp.dist=0;sp.fish=null;spear.visible=true;spLine.visible=true;
  for(let i=0;i<6;i++){bLife[bI]=1;bPos[bI*3]=sp.pos.x+rnd(-.1,.1);bPos[bI*3+1]=sp.pos.y;bPos[bI*3+2]=sp.pos.z+rnd(-.1,.1);bI=(bI+1)%BN}}
-function grabCritter(){let best=null,bd=2.4;for(const c of SW.critters){const d=camera.position.distanceTo(c.m.position);if(d<bd){bd=d;best=c}}
+function grabCritter(){let best=null,bd=2.4;for(const c of SW.critters){const d=(SWC.out?SWC.pos:camera.position).distanceTo(c.m.position);if(d<bd){bd=d;best=c}}
  if(!best){say('Nothing to grab. Get closer to a lobster or crab',1.6);return}const r=addCatch(best.kind);save();renderUI();say(`${r.isNew?'New! ':''}Grabbed a ${r.s.name} · ${r.wt} kg`,2);uwG.remove(best.m);spawnCritter(best)}
 function swimPrompt(){if(SW.surf){const d=Math.hypot(camera.position.x-boat.x,camera.position.z-boat.z);return d<BOATS[S.boat].L*.6+3?'Press V to climb aboard':''}
  for(const c of SW.critters)if(camera.position.distanceTo(c.m.position)<2.4)return `Press E to grab the ${spById(c.kind).name}`;return SW.spear.state==='ready'?'':'Reloading…'}
-function swimUpdate(dt,ui){const cp=camera.position,fwdV=new THREE.Vector3(),rt=new THREE.Vector3();camera.getWorldDirection(fwdV);rt.set(Math.cos(yaw),0,-Math.sin(yaw));
+function swimUpdate(dt,ui){swIn();try{swimUpdate0(dt,ui)}finally{if(SW.on)swOut(dt)}}
+function swimUpdate0(dt,ui){const cp=camera.position,fwdV=new THREE.Vector3(),rt=new THREE.Vector3();camera.getWorldDirection(fwdV);rt.set(Math.cos(yaw),0,-Math.sin(yaw));
  const spd=(has('fins')?4.2:2.6)*(SW.surf?.7:1)*(SW.sub?3.2:1),acc=new THREE.Vector3();
  if(!ui){const mf=(keys.KeyW?1:0)-(keys.KeyS?1:0),ms=(keys.KeyD?1:0)-(keys.KeyA?1:0);acc.addScaledVector(SW.surf?tmp.copy(fwdV).setY(0).normalize():fwdV,mf).addScaledVector(rt,ms);
   if(keys.Space)acc.y+=1;if(keys.KeyC||keys.ShiftLeft)acc.y-=1}
@@ -1379,7 +1382,7 @@ function renderUI(){for(const b of document.querySelectorAll('[data-tod]'))b.cla
  $('#gear').innerHTML=GEAR.map((it,i)=>{const own=has(it.id),poor=!own&&S.coins<it.cost;return `<div class="scard${own?' on':''}${poor?' poor':''}"><span class="em" aria-hidden="true">${EMO.g[it.id]}</span><b>${it.name}</b><small>${it.txt}</small>${own?'<button disabled>✓ Owned</button>':`<button data-k="g" data-i="${i}" ${poor?'disabled':''}>Buy · ${fmt(it.cost)}</button>`}</div>`}).join('');
  const n=Object.keys(S.journal).length;$('#jcount').textContent=`${n} of ${SP.length} species caught · ${Object.keys(S.trophies).length} of 3 bosses beaten`;
  const card=s=>{const j=S.journal[s.id];return `<div>${j&&photoOK.has(s.id)?`<img src="${ASSET(`img/${s.id}.png`)}" alt="" style="width:100%;height:44px;object-fit:contain">`:fsvg(s,!!j)}${j?s.name:'???'}<small>${j?`Best ${j.best} kg · ×${j.n}`:'Not caught yet'}</small></div>`};
- $('#journal').innerHTML=[...Object.keys(AREAS).map(a=>[a,AREAS[a].name]),['reef','Reef (spearfishing)'],['shell','Traps and diving']].map(([a,nm])=>`<h5>${nm}</h5>`+SP.filter(s=>s.a===a).map(card).join('')).join('')+'<h5>Bosses</h5>'+Object.values(BOSS).map(B=>{const k=S.trophies[B.id];return `<div>${k&&photoOK.has(B.id)?`<img src="${ASSET(`img/${B.id}.jpg`)}" alt="" style="width:100%;height:60px;object-fit:cover;border-radius:8px">`:bossSVG(B,!!k)}${k?B.name:'???'}<small>${k?`Beaten ×${k}`:'Not beaten yet'}</small></div>`}).join('')}
+ $('#journal').innerHTML=[...Object.keys(AREAS).map(a=>[a,AREAS[a].name]),['reef','Reef (spearfishing)'],['shell','Traps and diving']].map(([a,nm])=>`<h5>${nm}</h5>`+SP.filter(s=>s.a===a).map(card).join('')).join('')+'<h5>🌟 Legends</h5>'+legendsHTML()+'<h5>Bosses</h5>'+Object.values(BOSS).map(B=>{const k=S.trophies[B.id];return `<div>${k&&photoOK.has(B.id)?`<img src="${ASSET(`img/${B.id}.jpg`)}" alt="" style="width:100%;height:60px;object-fit:cover;border-radius:8px">`:bossSVG(B,!!k)}${k?B.name:'???'}<small>${k?`Beaten ×${k}`:'Not beaten yet'}</small></div>`}).join('')}
 document.addEventListener('click',e=>{const tb=e.target.closest('[data-tab]');if(tb){setTab(tb.dataset.tab);return}
  const lk=e.target.closest('[data-look]');if(lk){S.look[lk.dataset.look]=+lk.dataset.v;applyLook();save();renderYou();return}
  const gx=e.target.closest('[data-gfx]');if(gx){if(S.gfx!==gx.dataset.gfx){S.gfx=gx.dataset.gfx;save();try{location.reload()}catch(err){say('Reopen the game to apply',2)}}return}
@@ -3312,7 +3315,7 @@ function busted(){const st=S.wanted;caughtT=0;S.wanted=0;JAIL.fine=Math.min(S.co
 
 /* ================= world map (K) ================= */
 const WMAP={on:false};{const d=document.createElement('div');d.id='wmap';d.hidden=true;d.style.cssText='position:fixed;inset:0;z-index:45;background:rgba(8,12,18,.82);align-items:center;justify-content:center;flex-direction:column;gap:8px';
- d.innerHTML='<div style="display:flex;gap:10px;align-items:center"><div style="font:400 32px Lilita One,sans-serif;color:#ffd166">🗺️ World Map <span style="font-size:14px;opacity:.6">v62</span></div><input id="wmaps" placeholder="🔎 Search: skatepark, gym, bank..." autocomplete="off" style="font:800 17px Nunito,sans-serif;padding:9px 14px;border-radius:12px;border:2px solid #ffd166;background:#11161d;color:#fff;width:300px;outline:none"><button id="wmapx" style="font:800 17px Nunito,sans-serif;padding:9px 16px;border-radius:12px;border:0;background:#ff6a5a;color:#fff;cursor:pointer">✕ Close</button></div><div style="display:flex;gap:12px;align-items:flex-start"><canvas id="wmapc" width="1100" height="1300" style="background:#4f7a3a;height:min(80vh,1300px);aspect-ratio:1100/1300;border-radius:18px;box-shadow:0 10px 40px #0008;cursor:pointer"></canvas><div id="wmapr" style="width:250px;max-height:80vh;overflow:auto;display:flex;flex-direction:column;gap:6px"></div></div><div style="font:800 14px Nunito,sans-serif;color:#cfd8e3">Click a place to set a 📍 GPS marker · Esc or K to close</div>';d.style.display='none';document.body.appendChild(d);WMAP.el=d;WMAP.cv=d.querySelector('canvas')}
+ d.innerHTML='<div style="display:flex;gap:10px;align-items:center"><div style="font:400 32px Lilita One,sans-serif;color:#ffd166">🗺️ World Map <span style="font-size:14px;opacity:.6">v67</span></div><input id="wmaps" placeholder="🔎 Search: skatepark, gym, bank..." autocomplete="off" style="font:800 17px Nunito,sans-serif;padding:9px 14px;border-radius:12px;border:2px solid #ffd166;background:#11161d;color:#fff;width:300px;outline:none"><button id="wmapx" style="font:800 17px Nunito,sans-serif;padding:9px 16px;border-radius:12px;border:0;background:#ff6a5a;color:#fff;cursor:pointer">✕ Close</button></div><div style="display:flex;gap:12px;align-items:flex-start"><canvas id="wmapc" width="1100" height="1300" style="background:#4f7a3a;height:min(80vh,1300px);aspect-ratio:1100/1300;border-radius:18px;box-shadow:0 10px 40px #0008;cursor:pointer"></canvas><div id="wmapr" style="width:250px;max-height:80vh;overflow:auto;display:flex;flex-direction:column;gap:6px"></div></div><div style="font:800 14px Nunito,sans-serif;color:#cfd8e3">Click a place to set a 📍 GPS marker · Esc or K to close</div>';d.style.display='none';document.body.appendChild(d);WMAP.el=d;WMAP.cv=d.querySelector('canvas')}
 const MAPX=[-360,360],MAPZ=[-300,720],mapP=(x,z)=>[(x-MAPX[0])/(MAPX[1]-MAPX[0])*1100,(z-MAPZ[0])/(MAPZ[1]-MAPZ[0])*1300];
 const MAPICON={dealer:'🚗',gas:'⛽',spice:'🧂',race:'🏁',bank:'🏦',clothes:'👕',museum:'🏛️',hospital:'🏥',jail:'🚔',gym:'🏋️',seaplane:'✈️',wash:'🧽',hotel:'🏨',saves:'💾',park:'🌳'};
 function drawWorldMap(){const c=WMAP.cv.getContext('2d');c.clearRect(0,0,1100,1300);c.fillStyle='#4f7a3a';c.fillRect(0,0,1100,1300);
@@ -3713,7 +3716,7 @@ const ICEPOND={x:-205,z:633.5,g:null};
 setInterval(()=>{try{ICEPOND.g.visible=season()==='winter'}catch(e){}},2000);
 
 /* ---- the shore-fishing minigame ---- */
-const SFP={pond:['bluegill','perch','bass','catfish','koi'],ice:['perch','walleye','pike','trout','bluegill'],river:['trout','walleye','pike','catfish','bass','sturgeon'],pier:['trout','walleye','pike','muskie','catfish','sturgeon'],harbor:['walleye','pike','muskie','catfish','sturgeon','koi']};
+const SFP={lake:['bluegill','perch','trout','bass','walleye','pike','catfish','koi','muskie'],fountain:['koi','bluegill','perch'],pond:['bluegill','perch','bass','catfish','koi'],ice:['perch','walleye','pike','trout','bluegill'],river:['trout','walleye','pike','catfish','bass','sturgeon'],pier:['trout','walleye','pike','muskie','catfish','sturgeon'],harbor:['walleye','pike','muskie','catfish','sturgeon','koi']};
 const SFSPOTS=[{id:'sf_pond',name:'🎣 Duck Pond fishing',x:-180,z:633.5,bx:-193,bz:633.5,by:CY+.27,pool:'pond'},
  {id:'sf_river',name:'🎣 Sunset River fishing',x:-60,z:688,bx:-60,bz:699,by:RIVER.wl,pool:'river'},
  {id:'sf_pier',name:'🎣 City Pier fishing',x:60,z:704.5,bx:60,bz:713,by:RIVER.wl,pool:'pier'},
@@ -3727,7 +3730,7 @@ SF.rod=(()=>{const g=new THREE.Group();const geo=new THREE.CylinderGeometry(.012
 SF.bob=(()=>{const g=new THREE.Group();const a=new THREE.Mesh(new THREE.SphereGeometry(.09,12,8,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:0xe0302a,roughness:.4}));const b=new THREE.Mesh(new THREE.SphereGeometry(.09,12,8,0,Math.PI*2,Math.PI/2,Math.PI/2),new THREE.MeshStandardMaterial({color:0xf4f4f4,roughness:.4}));g.add(a,b);g.visible=false;cityG.add(g);return g})();
 SF.line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color:0xeeeeee,transparent:true,opacity:.7}));SF.line.visible=false;SF.line.frustumCulled=false;cityG.add(SF.line);
 function sfStart(sp){if(DRV.mode!=='walk'){say('Get out of your vehicle first',1.8);return}const winter=season()==='winter';let pool=sp.pool;
- if(sp.pool==='pond'&&winter)pool='ice';if(sp.pool!=='pond'&&winter){say('🧊 The river is frozen. Try the ice hut at Duck Pond!',2.6);return}
+ if((sp.pool==='pond'||sp.pool==='lake')&&winter)pool='ice';if(sp.pool!=='pond'&&sp.pool!=='lake'&&sp.pool!=='fountain'&&winter){say('🧊 The river is frozen. Try the ice hut at Duck Pond!',2.6);return}
  Object.assign(SF,{on:true,sp,pool,phase:'wait',t:rnd(2.5,7),prevView:S.view,prog:0,ten:0,surge:0,hold:false,fish:null,msg:''});
  S.view='third';DRV.x=sp.x;DRV.z=sp.z;DRV.v=0;DRV.wyaw=Math.atan2(sp.bx-sp.x,sp.bz-sp.z);yaw=DRV.wyaw+Math.PI;pitch=-.25;
  SF.rod.visible=SF.bob.visible=SF.line.visible=true;SF.el.hidden=false;try{sfx('splash',null,20)}catch(e){}
@@ -4100,6 +4103,127 @@ function raidTick(dt){if(!RAID.on)return;const R=RAID,t=(R.t+=dt),fl=Math.sin(t*
  if(!R.said){R.said=1;xchip('xraid',null);say('😵 OOF! DOGPILE!',2.5);try{sfx('splash')}catch(e){}}
  if(tp>2.6&&!R.fade){R.fade=document.createElement('div');R.fade.style.cssText='position:fixed;inset:0;z-index:70;background:#000;opacity:0;transition:opacity .8s;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#fff;font:400 44px Lilita One,sans-serif;text-align:center';R.fade.innerHTML='😵 You got dog-piled by the SWAT team!<div style="font:800 20px Nunito,sans-serif;margin-top:10px;opacity:.85">No swearing in Sunset City…</div>';document.body.appendChild(R.fade);requestAnimationFrame(()=>R.fade.style.opacity=1)}
  if(tp>4.6){raidEnd();const f=R.fade;setTimeout(()=>{f.style.opacity=0;setTimeout(()=>f.remove(),900)},400);S.wanted=Math.max(S.wanted||0,3);try{busted()}catch(e){reportErr('raid',e)}}}
+
+/* ---- 3rd-person diving: the camera floats behind your diver (P switches view) ---- */
+const SWC={pos:new THREE.Vector3(),out:false,diver:null,look:''},_swd=new THREE.Vector3();
+function swIn(){if(SWC.out){camera.position.copy(SWC.pos);SWC.out=false}}
+function swOut(dt){const want=S.view!=='first'&&!SW.sub&&CH.ok;if(!want){if(SWC.diver)SWC.diver.root.visible=false;gunG.visible=has('speargun');return}
+ const lk=JSON.stringify(S.look);if(!SWC.diver||SWC.look!==lk){if(SWC.diver)scene.remove(SWC.diver.root);SWC.diver=makeChar(S.look);SWC.look=lk;scene.add(SWC.diver.root)}
+ const D=SWC.diver,P=camera.position;SWC.pos.copy(P);camera.getWorldDirection(_swd);const moving=SW.vel.lengthSq()>.3;
+ D.root.visible=true;D.root.position.set(P.x,P.y-(SW.surf?1.45:.9),P.z);D.root.rotation.set(SW.surf?0:-pitch*.8,yaw+Math.PI,0,'YXZ');charPlay(D,moving?'Swim_Fwd_Loop':'Swim_Idle_Loop',.2);charTick(D,dt);
+ gunG.visible=false;const back=SW.surf?4.2:3.6;P.addScaledVector(_swd,-back);P.y+=SW.surf?1.3:.7;if(!SW.surf)P.y=Math.max(P.y,floorH(P.x,P.z)+.5);SWC.out=true}
+
+/* ---- key hints that match what you are doing right now ---- */
+{const K=(k,t)=>`<kbd>${k}</kbd> ${t}`,J=a=>a.join(' &nbsp;');let last='';
+ setInterval(()=>{const el=document.getElementById('khint');if(!el)return;let h;
+  if(BZ.on)h=J([K('E','Use'),K('Esc','Leave')]);
+  else if(typeof RAID!=='undefined'&&RAID.on)h=J([K('WASD','RUN!'),K('Shift','Nitro')]);
+  else if(SW.on)h=SW.surf?J([K('WASD','Swim'),K('Shift','Dive down'),K('V','Climb aboard (near boat)'),K('P','Camera')]):J([K('Click','Shoot spear'),K('E','Grab crab/lobster'),K('WASD','Swim'),K('Space/Shift','Up/Down'),K('P','Camera')]);
+  else if(DRV.on&&DRV.mode==='car'){const sk=DRV.car&&DRV.car.K&&DRV.car.K.stand;h=J(sk?[K('WASD','Ride'),K('Q','Trick'),K('Space','Brake'),K('E','Get off')]:[K('WASD','Drive'),K('Space','Handbrake / drift'),K('Shift','Nitro'),K('E','Get out'),K('K','Map')])}
+  else if(DRV.on)h=J([...(typeof waterAhead==='function'&&waterAhead()?[K('R','🎣 Fish here')]:[]),K('WASD','Walk'),K('Space','Jump'),K('E','Use glowing circle'),K('K','Map'),K('T','Chat'),K('B','Shop'),K('P','Camera')]);
+  else if(g_pl.onHelm)h=J([K('WASD','Steer the boat'),K('E','Let go of the wheel'),K('E at the dock','Go to town')]);
+  else{const U=k=>typeof unlocked!=='function'||unlocked(k);h=J([K('Hold click','Cast'),K('E','Take the wheel'),U('traps')&&K('G','Traps'),U('dive')&&K('V','Dive'),U('shop')&&K('B','Shop'),K('J','Journal'),K('T','Chat'),K('P','Camera')].filter(Boolean))}
+  if(h!==last){el.innerHTML=h;last=h}},300)}
+
+/* ================= v64: catch feel (bite pop, fight styles, rarity) + legendary fish ================= */
+const RUNNERS=['pike','muskie','obsidian','magmaeel','barracuda','swordfish','marlin','sailfish','tuna','icepike','gtrevally','frilled','oarfish'],STEADY=['sturgeon','catfish','grouper','dragon','ashray','wrasse','coelacanth','burbot','angler','kingcrab'],JUMPERS=['trout','bass','mahi','tarpon','cinder','phoenix','koi','frosttrout','char','bonefish','walleye'];
+function styleOf(s){if(s.legend)return'legend';if(RUNNERS.includes(s.id))return'runner';if(STEADY.includes(s.id))return'steady';if(JUMPERS.includes(s.id))return'jumper';if(s.max<=1.3)return'easy';return'normal'}
+const STYLE_TXT={runner:['⚡ Runner','It makes sudden runs! Let go when it pulls hard.'],steady:['🪨 Heavy puller','Slow and steady: a long fight.'],jumper:['🐬 Jumper','Watch it leap out of the water!'],easy:['🙂 Easy','A small one. Reel it in!'],normal:['🐟 Fighter','Watch the tension!'],legend:['🌟 LEGEND','The fight of your life! Let go when it surges!']};
+const styleChip=s=>{const t=STYLE_TXT[styleOf(s)];return `<span class="tag" style="background:#2a3a4a">${t[0]}</span>`};
+function rarityChip(s){const r=s.legend?['🌟 Legendary','#ff9a2a']:s.w<=1?['Epic','#a35cff']:s.w<=4?['Rare','#2f8fff']:s.w<=12?['Uncommon','#2fb86a']:['Common','#7a8590'];return `<span class="tag" style="background:${r[1]};color:#fff">${r[0]}</span>`}
+function styleSay(c){if(!c.fish)return;const st=styleOf(c.s),t=STYLE_TXT[st];say(st==='legend'?`🌟 ${c.s.name.toUpperCase()} IS ON THE LINE!`:`Fish on! ${t[0]}: ${t[1]}`,st==='legend'?3:2)}
+const BPOP=document.createElement('div');BPOP.style.cssText='position:fixed;left:50%;top:38%;transform:translate(-50%,-50%) scale(0);z-index:30;font:400 120px Lilita One,sans-serif;color:#ffd23a;text-shadow:0 6px 0 #a33a0a,0 0 30px #000a;pointer-events:none;transition:transform .12s ease-out,opacity .4s';BPOP.textContent='!';document.body.appendChild(BPOP);
+function bitePop(c){BPOP.style.color=c&&c.legend?'#ff5a3a':'#ffd23a';BPOP.textContent=c&&c.legend?'!!!':'!';BPOP.style.opacity=1;BPOP.style.transform='translate(-50%,-50%) scale(1.25)';setTimeout(()=>BPOP.style.transform='translate(-50%,-50%) scale(1)',120);setTimeout(()=>{BPOP.style.opacity=0},650);setTimeout(()=>BPOP.style.transform='translate(-50%,-50%) scale(0)',1050);
+ g.shake=Math.max(g.shake||0,c&&c.legend?.8:.35);try{sfx('splash',null,30)}catch(e){}try{tone(880,.08,'square',.05);tone(1320,.1,'square',.04,.07)}catch(e){}}
+const LEGENDS=[{id:'whiskers',area:'lake',cond:()=>curTod()==='night'&&Math.hypot(g.land.x-DOCK.x,g.land.z-DOCK.z)<80,hint:'Only at night, near the old dock.',rumor:'Old Pete swears a catfish as big as a canoe lives under the old dock. He only ever sees it at night.'},
+ {id:'ghostmarlin',area:'ocean',cond:()=>(S.wx==='storm'||S.wx==='rain')&&Math.hypot(g.land.x,g.land.z)>250,hint:'Far out at sea, during rain or a storm.',rumor:'Sailors whisper about a pale marlin that hunts far out at sea, but only when the rain comes.'},
+ {id:'emberking',area:'lava',cond:()=>S.rod>=4,hint:'Needs a really strong rod (the 5th rod or better).',rumor:'They say the Ember King snaps any weak rod like a twig. Bring your best one.'},
+ {id:'frostjaw',area:'ice',cond:()=>curTod()!=='day',hint:'Through the winter ice, at sunset or night.',rumor:'In winter, something with ice-blue teeth bites through the ice holes after the sun goes down.'}];
+function legendRoll(){const L=LEGENDS.find(l=>l.area===fishArea());if(!L||!L.cond())return;const caught=S.legends&&S.legends[L.id];if(Math.random()>(caught?.06:.3))return;const sp=spById(L.id),r=rollFish(sp);g.catch={fish:true,s:sp,wt:r.wt,len:r.len,legend:1}}
+function legendsHTML(){S.legends=S.legends||{};return LEGENDS.map(L=>{const s=spById(L.id),n=S.legends[L.id],j=S.journal[L.id];return `<div class="rcard"><span class="em">${n?'🌟':'❓'}</span><div>${n?s.name:'??? (a legend of '+AREAS[L.area==='ice'?'lake':L.area].name+')'}<small>${n?`Caught ${n}× · record ${j?j.best:'?'} kg`:L.rumor}<br><i>Clue: ${L.hint}</i></small></div></div>`}).join('')}
+/* clues in the world: huge ripples at night, rumors in chat */
+{let toldNight=-1;setInterval(()=>{if(DRV.on||SW.on||BZ.on)return;S.legends=S.legends||{};
+ if(S.area==='lake'&&!iceOn()&&curTod()==='night'&&!S.legends.whiskers&&Math.random()<.35){const a=rnd(0,6.28),v=new THREE.Vector3(DOCK.x+Math.cos(a)*rnd(8,40),0,DOCK.z0-rnd(5,45));ripple(v,3.2);splash(v,30,2.2);const day=Math.floor(Date.now()/600000);if(toldNight!==day&&Math.hypot(boat.x-v.x,boat.z-v.z)<140){toldNight=day;say('🌊 Something HUGE just moved near the old dock…',3)}}
+ if(S.area==='ocean'&&(S.wx==='storm'||S.wx==='rain')&&!S.legends.ghostmarlin&&Math.random()<.12)say('👻 A pale fin cuts through the waves far out at sea…',2.6)},6000);
+ setInterval(()=>{if(BZ.on)return;const L=LEGENDS.find(l=>l.area===fishArea());if(!L||(S.legends&&S.legends[L.id]))return;if(Math.random()<.5)chat('Old Pete',L.rumor,'#ffd166')},170000)}
+
+/* ================= v65: unlock the game one step at a time + VIP restaurant orders ================= */
+if(S.layers==null)S.layers=(S.tut===0&&!Object.keys(S.journal).length&&!(S.prog&&S.prog.stats&&S.prog.stats.fish))?1:0;
+const UNL=[{k:'shop',n:1,key:'KeyB',name:'🛒 Shop (B)',txt:'Sell your fish and buy better rods and bait'},{k:'city',n:3,name:'🏙️ The city',txt:'Steer your boat to the dock and press E to drive to town'},{k:'traps',n:6,key:'KeyG',name:'🦀 Traps (G)',txt:'Drop crab pots and come back later'},{k:'dive',n:12,key:'KeyV',name:'🤿 Diving (V)',txt:'Spearfish in the Open Ocean'},{k:'boss',n:25,key:'KeyF',name:'🐉 Bosses (F)',txt:'Summon the lake monster when it is charged'}];
+const fishN=()=>(S.prog&&S.prog.stats&&S.prog.stats.fish)||0;
+function unlocked(k){if(!S.layers)return true;const u=UNL.find(x=>x.k===k);return !u||fishN()>=u.n}
+S.unlSeen=S.unlSeen||{};
+setInterval(()=>{if(!S.layers)return;for(const u of UNL)if(fishN()>=u.n&&!S.unlSeen[u.k]){S.unlSeen[u.k]=1;save();toast(`🔓 NEW: ${u.name}`,u.txt,'#9be38a');try{sfx('level')}catch(e){}break}},1000);
+addEventListener('keydown',e=>{if(!S.layers||chatOpen||e.repeat)return;const u=UNL.find(x=>x.key===e.code);let lock=u&&!unlocked(u.k)&&!(u.k==='shop'&&DRV.on);
+ if(!lock&&e.code==='KeyE'&&!DRV.on&&!SW.on&&typeof nearDock==='function'&&nearDock()&&!g_pl.onHelm&&!nearHelm()&&!unlocked('city'))lock=UNL.find(x=>x.k==='city');
+ if(lock){const L=lock===true?u:lock;e.preventDefault();e.stopImmediatePropagation();say(`🔒 ${L.name} unlocks after you catch ${L.n} fish (${fishN()}/${L.n})`,2.2)}},true);
+/* VIP orders: a food critic or a celebrity wants one rare fish and pays a lot */
+const VIPS=['⭐ Food critic Marla','⭐ Chef Rossi','⭐ Mayor Delgado','⭐ Pop star Kiki'];
+setInterval(()=>{try{if(!S.rest||!S.rest.lvl||BZ.on)return;if(S.rest.orders.some(o=>o.vip))return;if(Math.random()>.35)return;
+ const pool=SP.filter(x=>!x.legend&&x.w>0&&x.w<=6&&['lake','ocean','lava','ice','island'].includes(x.a)&&(S.permits||['lake']).includes(x.a==='ice'?'lake':x.a));if(!pool.length)return;const sp=pick(pool);
+ const r=RECIPES.filter(rc=>rc.lvl<=S.rest.lvl&&rc.ok(sp));if(!r.length)return;const who=pick(VIPS);S.rest.orders.unshift({who,r:pick(r).id,s:sp.id,bonus:3.2,vip:1});if(S.rest.orders.length>4)S.rest.orders.length=4;save();
+ toast(`${who} is coming to your restaurant!`,`They want ${sp.name}. Catch one and serve it for a huge tip!`,'#ffd700')}catch(e){}},240000);
+/* tell the player when a catch matches a customer's order */
+{const _oc=onCatch;onCatch=function(s,wt,val){_oc(s,wt,val);try{const o=S.rest&&S.rest.orders&&S.rest.orders.find(o=>o.s===s.id);if(o)setTimeout(()=>say(`🍽️ ${o.who} ordered a ${s.name}! Serve it at your restaurant`,2.6),1200)}catch(e){}}}
+
+/* ================= v66: loading bar + tips, safer Start over, auto graphics, touch controls ================= */
+{const TIPS=['🎣 Hold the mouse button longer for a longer cast','❗ When the bobber dips, click fast!','⚡ Runners pull hard: let go when the line gets tight','🌙 Some fish only bite at night','🌟 Old Pete has heard of a giant catfish near the old dock…','🦀 Traps keep catching while you do other things','🍣 Customers pay much more for the fish they ordered','🏎️ Only the fastest car can outrun a helicopter','🧊 In winter the lake freezes: try ice fishing!','🗺️ Press K for the world map'];
+ let i=Math.floor(Math.random()*TIPS.length),pct=5;const bar=document.querySelector('#ldbar i'),tip=document.getElementById('ldtip'),play=document.getElementById('play');
+ const set=v=>{pct=Math.max(pct,v);if(bar)bar.style.width=pct+'%'};tip.textContent=TIPS[i];
+ const tipT=setInterval(()=>{i=(i+1)%TIPS.length;tip.textContent=TIPS[i]},3200);
+ set(20);charReady.then(()=>set(55));natReady.then(()=>set(85));if(typeof XSUK_!=='undefined')0;
+ const creep=setInterval(()=>{if(pct<80)set(pct+1);if(play&&!play.disabled){set(100);clearInterval(creep);setTimeout(()=>{const b=document.getElementById('ldbar');if(b)b.style.opacity=.0},600)}},300);
+ setTimeout(()=>clearInterval(tipT),120000)}
+/* auto graphics: if the game runs slowly, pick a lower level for next time */
+{let fr=0,t0=0;const tick=()=>{if(document.getElementById('start').hidden){if(!t0)t0=performance.now();fr++;const el=performance.now()-t0;if(el>10000){const fps=fr*1000/el;S.lastFps=Math.round(fps);
+  const order=['potato','low','high','ultra'],k=order.indexOf(S.gfx);if(fps<26&&k>1&&S.gfxWhy==='auto'){S.gfx=order[k-1];save();toast('⚙️ Graphics lowered to '+S.gfx,'The game felt slow, so it will look a bit simpler next time (change it in Settings)')}save();return}}requestAnimationFrame(tick)};requestAnimationFrame(tick)}
+document.addEventListener('click',e=>{const gx=e.target.closest('[data-gfx]');if(gx)S.gfxWhy='manual'},true);
+/* Start over: show exactly what would be lost first */
+{const btn=document.getElementById('reset');let ok=false;
+ btn.addEventListener('click',e=>{if(ok)return;e.stopImmediatePropagation();e.preventDefault();const lvl=(()=>{try{return levelOf(S.prog.xp).l}catch(er){return '?'}})(),kinds=Object.keys(S.journal).length;
+  const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:90;background:#000a;display:flex;align-items:center;justify-content:center';
+  d.innerHTML=`<div style="background:#10202a;color:#fff;border-radius:18px;padding:22px 26px;width:min(420px,90vw);font:700 16px Nunito,sans-serif;box-shadow:0 10px 40px #000"><div style="font:400 30px Lilita One,sans-serif;color:#ff8a7a">⚠️ Are you sure?</div><p>Starting over deletes <b>everything</b>:</p><ul style="line-height:1.8"><li>💰 ${fmt(S.coins)} coins</li><li>⭐ Level ${lvl}</li><li>📖 ${kinds} kinds of fish in your journal</li><li>🚤 ${(S.ownO||[]).length} boat${(S.ownO||[]).length===1?'':'s'} and ${(S.cars||[]).length} vehicle${(S.cars||[]).length===1?'':'s'}</li><li>🎫 ${(S.permits||[]).length} fishing permit${(S.permits||[]).length===1?'':'s'}</li></ul><p style="opacity:.8">This can't be undone. Tip: make a save code first (Settings → Saves).</p><div style="display:flex;gap:10px;justify-content:flex-end"><button id="rsNo" style="padding:10px 16px;border-radius:10px;border:0;font-weight:800;cursor:pointer">Keep my game</button><button id="rsYes" style="padding:10px 16px;border-radius:10px;border:0;background:#c0392b;color:#fff;font-weight:800;cursor:pointer">Yes, delete everything</button></div></div>`;
+  document.body.appendChild(d);d.querySelector('#rsNo').onclick=()=>d.remove();d.querySelector('#rsYes').onclick=()=>{d.remove();ok=true;btn.click();btn.click();ok=false;ensureNewFields();S.layers=1;S.unlSeen={};S.legends={};save()}},true)}
+/* touch controls: joystick to move, drag to look, buttons for actions */
+if(('ontouchstart' in window)||matchMedia('(pointer:coarse)').matches){
+ const st=document.createElement('style');st.textContent=`#tc{position:fixed;inset:0;z-index:25;pointer-events:none}#tc .stick{position:absolute;left:24px;bottom:24px;width:140px;height:140px;border-radius:50%;background:#ffffff22;border:2px solid #ffffff55;pointer-events:auto;touch-action:none}#tc .knob{position:absolute;left:45px;top:45px;width:50px;height:50px;border-radius:50%;background:#ffffffaa}#tc .btns{position:absolute;right:18px;bottom:22px;display:grid;grid-template-columns:repeat(3,64px);gap:10px;pointer-events:auto}#tc button{width:64px;height:64px;border-radius:50%;border:2px solid #ffffff88;background:#0008;color:#fff;font:800 15px Nunito,sans-serif;touch-action:none}#tc .cast{grid-column:span 3;width:100%;border-radius:32px;background:#ff7a3dcc}#tc .top{position:absolute;right:16px;top:60px;display:flex;gap:8px;pointer-events:auto}#tc .top button{width:48px;height:48px;font-size:18px}`;document.head.appendChild(st);
+ const tc=document.createElement('div');tc.id='tc';tc.innerHTML=`<div class="stick"><div class="knob"></div></div><div class="top"><button data-k="KeyB">🛒</button><button data-k="KeyK">🗺️</button><button data-k="KeyJ">📖</button><button data-k="KeyP">🎥</button></div><div class="btns"><button data-k="KeyE">E</button><button data-k="Space">⤒</button><button data-k="ShiftLeft">⚡</button><button data-k="KeyG">🦀</button><button data-k="KeyV">🤿</button><button data-k="KeyQ">🛹</button><button class="cast" data-cast="1">🎣 Hold to cast / reel</button></div>`;document.body.appendChild(tc);
+ const key=(c,down)=>window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code:c,bubbles:true}));
+ for(const b of tc.querySelectorAll('[data-k]')){b.addEventListener('touchstart',e=>{e.preventDefault();key(b.dataset.k,true)},{passive:false});b.addEventListener('touchend',e=>{e.preventDefault();key(b.dataset.k,false)},{passive:false})}
+ const cb=tc.querySelector('[data-cast]');cb.addEventListener('touchstart',e=>{e.preventDefault();if(typeof fallback!=='undefined'&&!fallback)try{lockFailed()}catch(er){}canvas.dispatchEvent(new MouseEvent('mousedown',{button:0,bubbles:true}))},{passive:false});cb.addEventListener('touchend',e=>{e.preventDefault();window.dispatchEvent(new MouseEvent('mouseup',{button:0,bubbles:true}))},{passive:false});
+ const stick=tc.querySelector('.stick'),knob=tc.querySelector('.knob');let sid=null,cx=0,cy=0;const held={KeyW:0,KeyA:0,KeyS:0,KeyD:0};
+ const setK=(k,v)=>{if(held[k]!==v){held[k]=v;key(k,!!v)}};
+ const mv=(x,y)=>{let dx=x-cx,dy=y-cy;const L=Math.hypot(dx,dy),M=55;if(L>M){dx*=M/L;dy*=M/L}knob.style.left=45+dx+'px';knob.style.top=45+dy+'px';setK('KeyW',dy<-15?1:0);setK('KeyS',dy>15?1:0);setK('KeyA',dx<-15?1:0);setK('KeyD',dx>15?1:0)};
+ stick.addEventListener('touchstart',e=>{e.preventDefault();const t=e.changedTouches[0];sid=t.identifier;const r=stick.getBoundingClientRect();cx=r.left+70;cy=r.top+70;mv(t.clientX,t.clientY)},{passive:false});
+ stick.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches)if(t.identifier===sid)mv(t.clientX,t.clientY)},{passive:false});
+ const endS=e=>{for(const t of e.changedTouches)if(t.identifier===sid){sid=null;knob.style.left='45px';knob.style.top='45px';for(const k in held)setK(k,0)}};stick.addEventListener('touchend',endS);stick.addEventListener('touchcancel',endS);
+ /* drag anywhere else to look around */
+ let lid=null,lx=0,ly=0;canvas.addEventListener('touchstart',e=>{const t=e.changedTouches[0];lid=t.identifier;lx=t.clientX;ly=t.clientY},{passive:true});
+ canvas.addEventListener('touchmove',e=>{for(const t of e.changedTouches)if(t.identifier===lid){yaw-=(t.clientX-lx)*.005;pitch=clamp(pitch-(t.clientY-ly)*.005,-1.25,.9);lx=t.clientX;ly=t.clientY}e.preventDefault()},{passive:false});
+ canvas.addEventListener('touchend',e=>{for(const t of e.changedTouches)if(t.identifier===lid)lid=null});
+ setInterval(()=>{tc.style.display=document.getElementById('start').hidden&&!panelOpen&&!cmodalOpen?'block':'none'},300)}
+
+/* keep the newer save fields present even after Start over or loading an old save code */
+function ensureNewFields(){S.aqua=Object.assign({don:[],last:Date.now(),bank:0},S.aqua||{});S.school=Object.assign({step:0,cnt:0},S.school||{});S.mk=S.mk||{seed:0};S.sushi=Object.assign({made:0,best:0},S.sushi||{});if(S.tickets==null)S.tickets=0;S.legends=S.legends||{};S.unlSeen=S.unlSeen||{};if(S.layers==null)S.layers=0;if(S.fit==null)S.fit=0}
+ensureNewFields();setInterval(ensureNewFields,500);
+
+/* ================= v67: fish anywhere there's water — press R facing the water ================= */
+function waterAhead(){if(!DRV.on||DRV.mode!=='walk')return null;const fx=-Math.sin(yaw),fz=-Math.cos(yaw);
+ for(let d=2;d<=12;d+=.5){const x=DRV.x+fx*d,z=DRV.z+fz*d;
+  if(S.area==='lake'&&!inCity(x,z)&&th(x,z)<-.5)return{x,z,y:iceOn()?.05:0,pool:'lake',name:'🎣 Lake shore'};
+  if(riverCut(x,z)>1.2&&!deckAt(x,z))return{x,z,y:RIVER.wl,pool:'river',name:'🎣 Sunset River'};
+  if(((x+205)/21)**2+((z-633.5)/13.5)**2<1)return{x,z,y:CY+.27,pool:'pond',name:'🎣 Duck Pond'};
+  for(const f of(window.__FOUNT||[]))if(Math.hypot(x-f[0],z-f[2])<4.2)return{x,z,y:CY+.18+.86,pool:'fountain',name:'🎣 Fountain'}}
+ return null}
+addEventListener('keydown',e=>{if(e.code!=='KeyR'||e.repeat||chatOpen||BZ.on||SF.on||panelOpen||cmodalOpen)return;if(!DRV.on)return;
+ if(DRV.mode!=='walk'){say('Get out of your vehicle to fish',1.8);return}const w=waterAhead();if(!w){say('🎣 Face the water and walk closer to fish here',2);return}
+ e.preventDefault();sfStart({id:'sf_any',name:w.name,x:DRV.x,z:DRV.z,bx:w.x,bz:w.z,by:w.y,pool:w.pool})});
+/* NPC anglers along the water */
+charReady.then(()=>{if(!CH.ok||POTATO)return;const rodGeo=new THREE.CylinderGeometry(.012,.03,2.4,6);rodGeo.translate(0,1.2,0);const rodM=new THREE.MeshStandardMaterial({color:0x2a2a2a});
+ const spots=[[-90,688.5,0],[-20,688.5,0],[120,688.5,0],[240,688.5,0],[-182,640,-1.4],[-224,623,1.9],[-60,688.5,0]];
+ for(const [x,z,ry] of spots){const c=makeChar(custLook());c.root.position.set(x,surfY(x,z),z);c.root.rotation.y=ry;cityG.add(c.root);charPlay(c,'Pistol_Idle_Loop',0);c.mixer.update(rnd(0,2));
+  const rod=new THREE.Mesh(rodGeo,rodM);cityG.add(rod);const dir=new THREE.Vector3(Math.sin(ry)*.6,.8,Math.cos(ry)*.6).normalize();rod.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);
+  const hand=new THREE.Vector3();setInterval(()=>{if(Math.hypot(DRV.x-x,DRV.z-z)>70)return;c.mixer.update(.1);if(c.bones&&c.bones.hand_r){c.bones.hand_r.getWorldPosition(hand);rod.position.copy(hand)}else rod.position.set(x+Math.sin(ry)*.3,surfY(x,z)+1.1,z+Math.cos(ry)*.3)},100);addCol(x,z,.4)}});
 /* ================= go ================= */
 $('#unstuck').addEventListener('click',e=>{e.stopPropagation();const T=(n,f)=>{try{f()}catch(err){reportErr&&reportErr('unstuck '+n,err)}};
  T('photo',()=>{if(PH.on)photoToggle()});PH.on=false;document.body.classList.remove('photo');T('panel',()=>{$('#panel').hidden=true;panelOpen=false});cardOpen=false;chatOpen=false;T('cm',()=>{cmodalOpen=false;$('#cmodal').hidden=true});
@@ -4114,5 +4238,5 @@ addEventListener('error',ev=>reportErr('page',ev.error||ev.message));addEventLis
 const GT=(n,f)=>{try{f()}catch(e){reportErr(n,e)}};
 renderer.setAnimationLoop(now=>{const dt=Math.min(.05,(now-last)/1000);last=now;GT('ex2',()=>ex2Tick(dt));GT('ex3',()=>ex3Tick(dt));GT('ex4',()=>ex4Tick(dt));GT('crash',()=>{crashTick(dt);crash2Tick(dt)});GT('wild',()=>wildTick(dt));GT('wp',()=>wpTick());GT('police',()=>{wantedTick(dt);thiefTick(dt)});GT('gym',()=>gymTick(dt));GT('sf',()=>sfTick(dt));GT('prog',()=>progTick(dt));GT('time',()=>timeTick(dt));GT('tour',()=>tourTick(dt));GT('deliv',()=>delivTick(dt));if(CUT.on){GT('cut',()=>cutTick(dt));GT('cutdraw',()=>{if(!CUT.on)return;const rp=composer.passes[0];rp.scene=CUT.scene;rp.camera=CUT.cam;try{composer.render(dt)}finally{rp.scene=scene;rp.camera=camera}});if(!PH.on){GT('update',()=>update(dt))}}else if(BZ.on){GT('biz',()=>bizUpdate(dt));GT('bizdraw',()=>{const rp=composer.passes[0];rp.scene=BZ.cur.scene;rp.camera=BZ.cur.cam;try{composer.render(dt)}finally{rp.scene=scene;rp.camera=camera}})}else{if(!PH.on){GT('update',()=>update(dt));GT('skp',()=>skpTick(dt));GT('raid',()=>raidTick(dt));GT('traffic',()=>trafficTick(dt))}GT('draw',()=>composer.render(dt));if(PH.snap){PH.snap=false;GT('photo',()=>photoSnap())}}if(LATE.prev)GT('prev',()=>prevRender(dt))});
 </script>
-<div style="position:fixed;left:6px;bottom:4px;font:11px sans-serif;color:#fff;opacity:.35;z-index:5;pointer-events:none">v62</div>
+<div style="position:fixed;left:6px;bottom:4px;font:11px sans-serif;color:#fff;opacity:.35;z-index:5;pointer-events:none">v67</div>
 </body></html>
