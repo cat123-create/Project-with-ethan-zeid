@@ -299,7 +299,7 @@ const DRV={on:false,x:0,z:0,y:0,yaw:0,v:0,steer:0,car:null,drv:null,cam:null,sna
 const xpNeed=l=>Math.round(80*Math.pow(1.3,l-1));
 function levelOf(xp){let l=1;while(xp>=xpNeed(l)){xp-=xpNeed(l);l++}return {l,cur:xp,need:xpNeed(l)}}
 function lvl(){return S.prog?levelOf(S.prog.xp).l:1}
-const LVLREQ={loc:{rest:2,mart:3,tackle:5,house:6,rest2:8,mart2:8,tackle2:11,rest3:13,mart3:13},area:{ocean:4,lava:10},car:{4:9,5:14,8:7}};
+const LVLREQ={loc:{rest:5,mart:10,tackle:10,house:10,rest2:8,mart2:10,tackle2:11,rest3:13,mart3:13},area:{ocean:4,lava:10},car:{4:9,5:14,8:7}};
 const GEAR=[{id:'hat',name:'Lucky hat',cost:90,txt:'Treasure shows up twice as often'},{id:'finder',name:'Fish finder',cost:120,txt:'Sonar screen shows the fish under your bobber'},{id:'speargun',name:'Speargun',cost:200,txt:'Dive and spearfish in the ocean (press V on deck)'},{id:'fins',name:'Fins',cost:150,txt:'Swim 60% faster'},{id:'scuba',name:'Scuba tank',cost:600,txt:'Stay underwater 3× longer'}];
 const TRAPS={pot:{name:'Crab pot',cost:60,max:5,col:0xff7a1a},lob:{name:'Lobster trap',cost:150,max:5,col:0xffd166}};
 /* harder economy: everything costs more */
@@ -320,7 +320,7 @@ const canvas=$('#c');
 let renderer;
 try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});}catch(e){$('#play').textContent='3D is not supported in this browser';throw e}
 if(S.gfxAuto==null&&navigator.webdriver)S.gfxAuto=0;if(S.gfxAuto==null&&(Object.keys(S.journal||{}).length||S.coins>0)){S.gfxAuto=0;S.gfxWhy='manual'}if(S.gfxAuto==null){S.gfxAuto=1;try{const mob=/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent),c=navigator.hardwareConcurrency||4,mem=navigator.deviceMemory||4;S.gfx=mob?(c>=6?'low':'potato'):c<=4||mem<=4?'low':c>=10&&mem>=8?'ultra':'high';S.gfxWhy='auto';save()}catch(e){}}
-const GFX={potato:{pr:.75,ms:0,sh:512},low:{pr:1,ms:0,sh:1024},high:{pr:1.5,ms:4,sh:2048},ultra:{pr:2,ms:8,sh:4096}}[S.gfx]||{pr:1.5,ms:4,sh:2048};
+const GFX={potato:{pr:.75,ms:0,sh:512},low:{pr:1,ms:0,sh:1024},high:{pr:1.75,ms:4,sh:4096},ultra:{pr:2,ms:8,sh:4096}}[S.gfx]||{pr:1.75,ms:4,sh:4096};
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,GFX.pr));
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.5;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -391,8 +391,8 @@ function waterNormals(){const N=256,c=document.createElement('canvas');c.width=c
   const nx=-dx*.045,ny=-dy*.045,l=Math.hypot(nx,ny,1),o=(j*N+i)*4;img.data[o]=(nx/l*.5+.5)*255;img.data[o+1]=(ny/l*.5+.5)*255;img.data[o+2]=(1/l*.5+.5)*255;img.data[o+3]=255}
  x.putImageData(img,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t}
 const wGeo=new THREE.PlaneGeometry(2,2,420,420);{const p=wGeo.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i);p.setXY(i,Math.sign(x)*x*x*2200,Math.sign(y)*y*y*2200)}}
-const water=new Water(wGeo,{textureWidth:1024,textureHeight:1024,waterNormals:waterNormals(),sunDirection:new THREE.Vector3(0,1,0),sunColor:0xffd9a8,waterColor:0x09303a,distortionScale:3.4,fog:true});
-water.rotation.x=-Math.PI/2;water.receiveShadow=true;scene.add(water);
+const water=new Water(wGeo,{textureWidth:GFX.sh>=4096?2048:1024,textureHeight:GFX.sh>=4096?2048:1024,waterNormals:waterNormals(),sunDirection:new THREE.Vector3(0,1,0),sunColor:0xffd9a8,waterColor:0x09303a,distortionScale:3.4,fog:true});
+water.rotation.x=-Math.PI/2;water.receiveShadow=true;water.renderOrder=10;scene.add(water);
 const WU=water.material.uniforms;
 if(WU.sunColor)WU.sunColor.value.multiplyScalar(1.6);if(WU.size)WU.size.value=.55;if(WU.distortionScale)WU.distortionScale.value=2.4;
 Object.assign(WU,{waveTime:{value:0},waveAmp:{value:1},swellAmt:{value:0},shoreOn:{value:1},boatPos:{value:new THREE.Vector3()},boatDir:{value:new THREE.Vector2(0,-1)},boatSpeed:{value:0},boatBeam:{value:2},splashPos:{value:new THREE.Vector3(0,-99,0)},splashAmt:{value:0},foamCol:{value:new THREE.Color(1.1,1.0,.92)}});
@@ -549,6 +549,14 @@ function hullGeo(B){const {L,D}=B,Bm=B.B,NZ=32,NA=16,pos=[],col=[],idx=[],H=new 
  for(let i=0;i<NZ;i++)for(let j=0;j<NA;j++){const a=i*(NA+1)+j,b=a+1,c=a+NA+1,d=c+1;idx.push(a,c,b,b,c,d)}
  const ci=pos.length/3;pos.push(0,top-D*.5,zs);col.push(H.r,H.g,H.b);for(let j=0;j<NA;j++)idx.push(ci,j,j+1);
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();return g}
+/* v75: invisible lid over the hull opening, drawn just before the water, so waves never show inside the boat */
+const HMASK=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:true,side:THREE.DoubleSide});
+function hullMask(B){const {L,D}=B,Bm=B.B,NZ=32,top=D*.6,zs=L/2,zb=-L/2,tp=-L*.12,pos=[],idx=[];
+ for(let i=0;i<=NZ;i++){const z=lerp(zs,zb,i/NZ);let w=Bm/2;if(z<tp){const k=(z-tp)/(zb-tp);w=Bm/2*Math.sqrt(Math.max(0,1-k*k))+.03}
+  const lift=z<-L*.2?(-L*.2-z)*.12:0,y=top+lift-.03;w=Math.max(0,w-.03);pos.push(-w,y,z,w,y,z)}
+ for(let i=0;i<NZ;i++){const a=i*2;idx.push(a,a+2,a+1,a+1,a+2,a+3)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);
+ const m=new THREE.Mesh(g,HMASK);m.renderOrder=9;m.frustumCulled=false;m.castShadow=false;m.receiveShadow=false;return m}
 const box=(g,w,h,d,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);g.add(o);return o};
 function makeWheel(){const w=new THREE.Group(),m=new THREE.MeshStandardMaterial({color:0x1a1a1c,roughness:.4,metalness:.3});
  w.add(new THREE.Mesh(new THREE.TorusGeometry(.2,.018,10,32),m));for(let i=0;i<3;i++){const s=new THREE.Mesh(new THREE.BoxGeometry(.4,.02,.02),m);s.rotation.z=i*Math.PI/3;w.add(s)}
@@ -561,7 +569,7 @@ function makeCabin(g,B,floor,z0,z1,wall,glass,roofM){const w=B.B/2-.12,h=2.35,le
  box(g,w-.45,h,.08,wall,-(w+.45)/2,floor+h/2,z1);box(g,w-.45,h,.08,wall,(w+.45)/2,floor+h/2,z1);box(g,.9,.3,.08,wall,0,floor+h-.15,z1);
  box(g,w*2+.25,.1,len+.3,roofM,0,floor+h+.05,mid)}
 function buildBoat(){if(BI&&BI.mesh)boatG.remove(BI.mesh);const B=BOATS[S.boat],g=new THREE.Group(),steel=B.kind==='barge';
- g.add(new THREE.Mesh(hullGeo(B),new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:steel?.45:.35,metalness:steel?.6:.05})));
+ g.add(new THREE.Mesh(hullGeo(B),new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:steel?.45:.35,metalness:steel?.6:.05})));g.add(hullMask(B));
  const top=B.D*.6,floor=top-Math.min(.75,B.D*.55),zs=B.L/2,tp=-B.L*.12;
  const deckM=new THREE.MeshStandardMaterial({color:steel?0x3a3a40:B.kind==='row'?0x7a5030:0xd9d2c2,roughness:.8,metalness:steel?.5:0,map:DT});
  const trimM=new THREE.MeshStandardMaterial({color:steel?0x2a2a30:B.rim,roughness:.5,metalness:steel?.5:.1});
@@ -762,7 +770,7 @@ function hook(){const c=g.catch;g.style=c.fish?styleOf(c.s):'normal';try{styleSa
 function endFight(msg){if(g.fight){scene.remove(g.fight);g.fight=null}const c=g.catch;g.mode='idle';g.catch=null;bobber.visible=false;say(msg);if(c&&c.boss&&g.boss)g.boss.state='sink'}
 function land(){const c=g.catch;try{sfx('landed')}catch(e){}g.photoBig=false;if(g.fight){scene.remove(g.fight);g.fight=null}g.mode='idle';g.catch=null;bobber.visible=false;nearPoint(tmp);splash(tmp,70,3);ripple(tmp,1.5);
  let html,obj=null,dist=.8;
- if(c.chest){const r=Math.random(),mult=S.area==='lake'?1:2.5,v=Math.round((r<.05?rnd(400,700):r<.3?rnd(100,250):rnd(25,80))*mult);S.coins+=v;obj=makeChest();dist=1;
+ if(c.chest){const r=Math.random(),mult=S.area==='lake'?1:2.5,v=Math.round((r<.05?rnd(400,700):r<.3?rnd(100,250):rnd(25,80))*mult*(srod('magnet')?1.5:1));S.coins+=v;obj=makeChest();dist=1;
   html=`<span class="tag">${r<.05?'Golden chest!':'Treasure!'}</span><h2>${r<.05?'Golden chest':'Treasure chest'}</h2><p>+${fmt(v)} coins</p>`}
  else if(c.boss){const B=BOSS[bossKey()];S.coins+=B.reward;S.trophies[B.id]=(S.trophies[B.id]||0)+1;addXP(300);if(g.boss)g.boss.state='sink';g.shake=1.2;
   html=`<span class="tag">Boss defeated!</span>${photoOK.has(B.id)?`<img src="img/${B.id}.jpg" alt="" style="width:100%;max-height:170px;object-fit:cover;border-radius:12px;margin-top:8px">`:''}<h2>${B.name}</h2><p>+${fmt(B.reward)} coins and a trophy</p>`}
@@ -812,7 +820,7 @@ function update(dt){t+=dt;const R=crewHas('mate')?Object.assign({},RODS[S.rod],{
  camera.rotation.x=pitch;camera.rotation.y=yaw;
  const kW=keys.KeyW?1:0,kS=keys.KeyS?1:0,kA=keys.KeyA?1:0,kD=keys.KeyD?1:0;
  // driving
- const thr=helmOn&&!ui?kW-kS*.5:0,tr=helmOn&&!ui?kA-kD:0;
+ const whb=WH.live(),thr=helmOn&&!ui?(whb?whb.thr*(whb.thr<0?.5:1):kW-kS*.5):0,tr=helmOn&&!ui?(whb?whb.steer:kA-kD):0;
  g.steer=lerp(g.steer,tr,1-Math.exp(-dt*4));
  boat.v=lerp(boat.v,thr*Bo.speed*(crewHas('nav')?1.3:1)*(iceOn()?.6:1)*(S.bfuel>0?1:.15)*(S.bhp>20?1:.45),1-Math.exp(-dt*(thr?.7:.35)));boat.yaw+=g.steer*dt*.55*(5/Bo.L+.35)*Math.min(1,Math.abs(boat.v)/3)*Math.sign(boat.v||1);
  const f=fwd();boat.x+=f.x*boat.v*dt;boat.z+=f.z*boat.v*dt;const AR=AREAS[S.area].R-Bo.L*.4,br=Math.hypot(boat.x,boat.z);if(br>AR){boat.x*=AR/br;boat.z*=AR/br;boat.v*=.5;if(Math.abs(boat.v)>2)say('Too shallow! Turn back',1.2)}
@@ -851,7 +859,7 @@ function update(dt){t+=dt;const R=crewHas('mate')?Object.assign({},RODS[S.rod],{
   if(mouseDown&&!ui){nearPoint(tmp);const dx=tmp.x-g.land.x,dz=tmp.z-g.land.z,dd=Math.hypot(dx,dz);if(dd<1.5){g.mode='idle';bobber.visible=false;say('Reeled in. Cast again!',1.5)}else{g.land.x+=dx/dd*3*dt;g.land.z+=dz/dd*3*dt;if(Math.random()<dt*4)ripple(g.land,.5)}}
   if(g.boss&&g.boss.state!=='sink'&&!g.catch){bossPoint(tmp);if(Math.hypot(g.land.x-tmp.x,g.land.z-tmp.z)<14){g.catch={boss:true};g.waitT=Math.min(g.waitT,.6)}}
   g.waitT-=dt;if(g.nib>0)g.nib-=dt;if(g.waitT<1.4&&g.waitT>.2&&g.nib<=0&&Math.random()<dt*2.5){g.nib=.22;ripple(g.land,.4)}
-  if(g.waitT<=0){if(!g.catch){if(Math.random()<.06*(has('hat')?2:1))g.catch={chest:true};else{const ok=g.nearby.filter(n=>n.s.dm<=R.dm),n=ok[Math.floor(Math.random()*ok.length)]||g.nearby[0];g.catch={fish:true,s:n.s,wt:n.wt,len:n.len}}}
+  if(g.waitT<=0){if(!g.catch){if(Math.random()<.06*(has('hat')?2:1)*(srod('magnet')?3:1))g.catch={chest:true};else{const ok=g.nearby.filter(n=>n.s.dm<=R.dm),n=ok[Math.floor(Math.random()*ok.length)]||g.nearby[0];g.catch={fish:true,s:n.s,wt:n.wt,len:n.len}}}
    try{if(g.catch&&g.catch.fish&&!g.catch.boss)legendRoll()}catch(e){}g.mode='bite';g.biteT=g.catch.boss?1.3:.9+.1*S.rod+(g.catch.legend?.3:0);tmp.copy(g.land).setY(waveH(g.land.x,g.land.z));splash(tmp,25,1.4);ripple(g.land,1);try{bitePop(g.catch)}catch(e){}try{sfx('plop',g.land)}catch(e){}}
   if(g.mode==='wait'||g.mode==='bite')bobber.position.set(g.land.x,waveH(g.land.x,g.land.z)+Math.sin(t*2.2)*.015-(g.nib>0?.05:0),g.land.z);sag=.5}
  else if(g.mode==='bite'){g.biteT-=dt;bobber.position.set(g.land.x+Math.sin(t*40)*.03,waveH(g.land.x,g.land.z)-.17+Math.sin(t*25)*.04,g.land.z);sag=.2;if(Math.random()<dt*8)ripple(g.land,.6);
@@ -864,7 +872,7 @@ function update(dt){t+=dt;const R=crewHas('mate')?Object.assign({},RODS[S.rod],{
   if(mouseDown&&!ui){g.p+=(.21+.03*S.rod)*Bo.reel*(c.boss?.5:c.legend?.55:1)*(ROD.boost||1)*(ROD.dragOn?.75+.5*ROD.drag:1)*dt;g.tension+=(.4*ratio+(hit?(c.boss?1.6:1.1)*ratio:0))*(ROD.dragOn?.65+.7*ROD.drag:1)*dt}
   else{g.tension-=.8*dt;g.p-=.05*ratio*dt*(hit?2.5:1)}
   g.stamina=Math.max(0,g.stamina-(c.boss?.03:g.style==='steady'?.025:.05)*dt);if(hit&&g.style==='runner'&&mouseDown)g.p-=.07*dt;g.tension=Math.max(0,g.tension);
-  if(g.tension>=1){try{sfx('snap')}catch(e){}g.snapped=1}if(g.tension>=1)endFight(c.chest?'Snap! The chest sank.':c.boss?'SNAP! The boss broke free!':'Snap! The line broke.');
+  if(FROST.on()&&FROST.who==='boat')g.tension=Math.min(g.tension,FROST.ten);if(g.tension>=1){try{sfx('snap')}catch(e){}g.snapped=1}if(g.tension>=1)endFight(c.chest?'Snap! The chest sank.':c.boss?'SNAP! The boss broke free!':'Snap! The line broke.');
   else if(g.p<=0)endFight(c.boss?'The boss escaped into the deep…':'It got away…');
   else if(g.p>=1)land();
   else{nearPoint(tmp);
@@ -1180,7 +1188,7 @@ function spawnNpcs(){for(const n of npcs){scene.remove(n.grp,n.line,n.bobM)}npcs
  const count=S.area==='lava'?3:5,names=[...NPC_NAMES].sort(()=>Math.random()-.5);
  for(let i=0;i<count;i++){const big=S.area!=='lake'||i%2,barge=S.area==='lava';
   const B={L:big?10:6.5,B:big?3.4:2.3,D:big?1.5:1.1,hull:barge?0x44444c:[0xf0f0ea,0x2a6a9a,0xb83a2a,0x3a7a4a,0xe8c060][i%5],rim:barge?0xff7a1a:0x1b1b1f};
-  const grp=new THREE.Group(),hull=new THREE.Mesh(hullGeo(B),new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.4,metalness:barge?.6:.05}));hull.castShadow=true;grp.add(hull);
+  const grp=new THREE.Group(),hull=new THREE.Mesh(hullGeo(B),new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.4,metalness:barge?.6:.05}));hull.castShadow=true;grp.add(hull);grp.add(hullMask(B));
   const top=B.D*.6,floor=top-Math.min(.75,B.D*.55);box(grp,B.B-.2,.06,B.L*.6,new THREE.MeshStandardMaterial({color:0xcfc8b8,roughness:.8,map:DT}),0,floor,B.L*.12);
   if(big){const cab=box(grp,B.B-.35,2,B.L*.28,new THREE.MeshStandardMaterial({color:barge?0x3d3d46:0xf4f4f0,roughness:.5}),0,floor+1,-B.L*.2);cab.castShadow=true;
    box(grp,B.B-.3,.5,.05,new THREE.MeshStandardMaterial({color:0x88c8e8,roughness:.05,metalness:.3}),0,floor+1.5,-B.L*.2-B.L*.14-.03)}
@@ -1368,7 +1376,7 @@ function renderUI(){for(const b of document.querySelectorAll('[data-tod]'))b.cla
  $('#cars').innerHTML=CARS.map((c,i)=>{const own=S.cars.includes(i),act=S.car===i,poor=!own&&S.coins<c.cost;return `<div class="scard${act?' on':''}${poor?' poor':''}"><span class="em" aria-hidden="true">${['🛻','🚗','🚙','🚘','🏎️','🏎️','🚲','🛹','🏍️'][i]}</span><b>${c.name}</b><small>${c.txt} · top speed ${Math.round(c.top*3.6)} km/h</small>${act?'<button disabled>✓ Your car</button>':own?`<button class="ghost" data-car="${i}">Drive this one</button>`:lvl()<(LVLREQ.car[i]||1)?`<button disabled>Needs level ${LVLREQ.car[i]}</button>`:`<button data-car="${i}" ${poor?'disabled':''}>Buy · ${fmt(c.cost)}</button>`}</div>`}).join('');
  $('#paint').innerHTML=S.car<0?'<small style="color:#9fb2b5;font-weight:700">Buy a car first</small>':PAINTS.map((p,i)=>`<button data-paint="${i}" class="${S.paint===i?'on':''}" style="background:${p};color:#fff;text-shadow:0 1px 2px #000" aria-label="Paint color ${i+1}">${S.paint===i?'✓':''}</button>`).join('')+`<small style="color:#9fb2b5;font-weight:700;align-self:center">${PAINT_COST} coins per paint job</small>`;
  $('#boats').innerHTML=BOATS.map((b,i)=>row(b,i,S.ownO.includes(i),S.boat===i,'o',`${b.txt} · top speed ${Math.round(b.speed*1.94)} kn · ${b.L} m`)).join('');
- $('#rods').innerHTML=RODS.map((r,i)=>row(r,i,S.ownR.includes(i),S.rod===i,'r',`Strength ${r.str}× · reaches ${r.dm} m deep`)).join('');
+ $('#rods').innerHTML=RODS.map((r,i)=>row(r,i,S.ownR.includes(i),S.rod===i,'r',`Strength ${r.str}× · reaches ${r.dm} m deep`)).join('');try{renderSrods()}catch(e){}
  $('#baits').innerHTML=BAITS.map((b,i)=>row(b,i,S.ownB.includes(i),S.bait===i,'b',b.txt)).join('');
  $('#traps').innerHTML=Object.entries(TRAPS).map(([k,T])=>{const own=S.traps[k],placed=S.traps.placed.filter(p=>p.kind===k).length,poor=S.coins<T.cost;return `<div class="scard${poor&&own<T.max?' poor':''}"><span class="em" aria-hidden="true">${EMO.t[k]}</span><b>${T.name} · own ${own}</b><small>${placed} in the water · press G on deck to drop or pull up</small><button data-trap="${k}" ${poor||own>=T.max?'disabled':''}>${own>=T.max?'Max':'Buy · '+fmt(T.cost)}</button></div>`}).join('');
  $('#gear').innerHTML=GEAR.map((it,i)=>{const own=has(it.id),poor=!own&&S.coins<it.cost;return `<div class="scard${own?' on':''}${poor?' poor':''}"><span class="em" aria-hidden="true">${EMO.g[it.id]}</span><b>${it.name}</b><small>${it.txt}</small>${own?'<button disabled>✓ Owned</button>':`<button data-k="g" data-i="${i}" ${poor?'disabled':''}>Buy · ${fmt(it.cost)}</button>`}</div>`}).join('');
@@ -2249,10 +2257,10 @@ function walkUpdate(dt,ui){if((DRV.animOv&&DRV.animOv.t>0)||GYM.on||(typeof SF!=
 function canDrive(x,z){if(Math.hypot(x,z)>780)return false;if(riverCut(x,z)>.9||deckAt(x,z))return false;const h=th(x,z);if(h<.45)return false;const gx=th(x+1.5,z)-th(x-1.5,z),gz=th(x,z+1.5)-th(x,z-1.5);if(Math.hypot(gx,gz)/3>.6)return false;
  for(const b of BLD)if(x>b.x0-1.1&&x<b.x1+1.1&&z>b.z0-1.1&&z<b.z1+1.1)return false;if(hitCol(x,z,DRV.car&&DRV.car.K.two?.5:1))return false;if(typeof pedAt==='function'&&pedAt(x,z,1.4))return false;return !trafficBlocks(x,z,2.6)}
 function driveUpdate(dt,ui){if(DRV.mode==='walk'){walkUpdate(dt,ui);return}if(!DRV.car){getOutCar();return}$('#dspd').parentElement.style.display='';const C=CARS[S.car],K=DRV.car.K,cg=DRV.car.g;
- const up=!ui&&(keys.KeyW||keys.ArrowUp),dn=!ui&&(keys.KeyS||keys.ArrowDown),hb=!ui&&keys.Space,paved=onPaved(DRV.x,DRV.z),U=carUp(),nit=up&&!!(keys.ShiftLeft||keys.ShiftRight)&&U.nitro>0&&S.nitro>1,top=C.top*(1-(S.carDmg||0)/260)*(paved?1:.4)*(1+.1*U.eng)*(nit?1.3:1)*(S.fuel>0||CARK[C.kind].nofuel?1:.12),ACC=C.acc*(1+.12*U.eng)*(nit?1.8:1);
+ const whc=WH.live(),up=!ui&&(whc?whc.thr>.08:(keys.KeyW||keys.ArrowUp)),dn=!ui&&(whc?whc.thr<-.08:(keys.KeyS||keys.ArrowDown)),hb=!ui&&keys.Space,paved=onPaved(DRV.x,DRV.z),U=carUp(),nit=up&&!!(keys.ShiftLeft||keys.ShiftRight)&&U.nitro>0&&S.nitro>1,top=C.top*(1-(S.carDmg||0)/260)*(paved?1:.4)*(1+.1*U.eng)*(nit?1.3:1)*(S.fuel>0||CARK[C.kind].nofuel?1:.12),ACC=C.acc*(1+.12*U.eng)*(nit?1.8:1)*(whc&&!ui?Math.max(.25,Math.abs(whc.thr)):1);
  if(up){if(DRV.v<0)DRV.v+=C.acc*2.5*dt;else DRV.v+=ACC*Math.max(.12,1-DRV.v/top)*dt}else if(dn){if(DRV.v>.3)DRV.v-=C.acc*2.6*dt;else DRV.v=Math.max(-9,DRV.v-C.acc*.7*dt)}else DRV.v*=Math.exp(-dt*(paved?.25:.9));
  if(hb)DRV.v*=Math.exp(-dt*3);if(DRV.v>top)DRV.v=lerp(DRV.v,top,1-Math.exp(-dt*1.5));if(Math.abs(DRV.v)<.05&&!up&&!dn)DRV.v=0;
- const st=ui?0:((keys.KeyA||keys.ArrowLeft)?1:0)-((keys.KeyD||keys.ArrowRight)?1:0);DRV.steer=lerp(DRV.steer,st,1-Math.exp(-dt*7));const av=Math.abs(DRV.v);
+ const st=ui?0:(whc?whc.steer:((keys.KeyA||keys.ArrowLeft)?1:0)-((keys.KeyD||keys.ArrowRight)?1:0));DRV.steer=lerp(DRV.steer,st,1-Math.exp(-dt*7));const av=Math.abs(DRV.v);
  DRV.yaw+=DRV.steer*Math.sign(DRV.v)*Math.min(1,av/3)*(1.9/(1+av*.045))*(hb?1.55:1)*(1+.2*U.grip)*dt;
  if(DRV.vdir==null||!isFinite(DRV.vdir))DRV.vdir=DRV.yaw;{const two=K.two,grip=(paved?1:.6)*(1+.15*U.grip);let rate=two?14:9*grip;if(!two){if(hb&&av>5)rate=1.1;else if(av>top*.82&&Math.abs(DRV.steer)>.75)rate*=.35}
   const dd=Math.atan2(Math.sin(DRV.yaw-DRV.vdir),Math.cos(DRV.yaw-DRV.vdir));DRV.vdir+=dd*(1-Math.exp(-dt*rate));DRV.slip=dd;DRV.v*=Math.exp(-dt*Math.abs(dd)*.7);
@@ -2479,7 +2487,7 @@ function tourTick(dt){const el=$('#tour');TOUR.cool=Math.max(0,TOUR.cool-dt);if(
   toast(rank===1?'🏆 You won the tournament!':`🏆 You came ${['','1st','2nd','3rd','4th','5th','6th'][rank]}`,prize?`+${fmt(prize)} coins`:'Better luck next time',rank===1?'#ffd166':'#cfe4ff');save();renderUI()}}
 /* ================= 9. XP, levels, quests, achievements, daily ================= */
 function addXP(n){n=Math.round(n);if(n<=0)return;const before=lvl();S.prog.xp+=n;const after=lvl();if(after>before){const bonus=after*60;S.coins+=bonus;toast(`⭐ Level ${after}!`,`+${fmt(bonus)} coins${LVL_UNLOCK[after]?' · Unlocked: '+LVL_UNLOCK[after]:''}`);save()}hudLevel()}
-const LVL_UNLOCK={2:'Fish Shack',3:'Bait & Fish Mart',4:'Open Ocean permit',5:"Fisherman's Shop",6:'Your House',8:'Shack #2 and Mart #2',9:'Sports Coupe',10:'Lava Lake permit',11:"Fisherman's Shop #2",13:'Shack #3 and Mart #3',14:'Hypercar'};
+const LVL_UNLOCK={4:'Open Ocean permit',5:'🍔 Your restaurant (Fish Shack)',8:'Shack #2',10:'🏙️ The whole city: shops, house, cars, gym and more · Lava Lake permit',11:"Fisherman's Shop #2",13:'Shack #3 and Mart #3',14:'Hypercar'};
 function hudLevel(){const L=levelOf(S.prog.xp);$('#lvchip').innerHTML=`Lv ${L.l} <i style="width:${Math.round(L.cur/L.need*100)}%"></i>`}
 const QT=[{k:'fish',t:n=>`Catch ${n} fish`,n:[5,10,20],r:15},{k:'coins',t:n=>`Earn ${fmt(n)} coins`,n:[300,800,2000],r:.25},{k:'served',t:n=>`Serve ${n} dishes or items`,n:[8,20,40],r:12},{k:'perfect',t:n=>`Cook ${n} perfect dishes`,n:[2,5,8],r:40},
  {k:'deliv',t:n=>`Finish ${n} deliver${n>1?'ies':'y'}`,n:[1,2,4],r:150},{k:'km',t:n=>`Drive ${n} km`,n:[2,4,8],r:60},{k:'species',r:35},{k:'big',r:0}];
@@ -2567,7 +2575,7 @@ function newDay(){const se=season();if(se!==lastSeason){lastSeason=se;const S2=S
 function trapUp(k){return (S.trapUp&&S.trapUp[k])||0}
 const TUP=[{id:'size',n:'Bigger traps',em:'🧺',txt:'Each trap holds 1 more catch',c:[200,600,1500]},{id:'speed',n:'Better bait',em:'🦐',txt:'Traps fill 20% faster',c:[250,700,1800]},{id:'rare',n:'Rare finder',em:'💎',txt:'More king crabs, lobsters and blue crabs',c:[400,1100,2600]}];
 /* ================= golden legendary fish ================= */
-function goldRoll(){return Math.random()<.012+BAITS[S.bait].luck*.004+petFx('gold')}
+function goldRoll(){return Math.random()<(.012+BAITS[S.bait].luck*.004+petFx('gold'))*(srod('golden')?4:1)}
 /* ================= pets: fish + dogs ================= */
 const FPETS=[{id:'koi',n:'Lucky Koi',em:'🎏',cost:3000,luck:.8,txt:'Rare fish bite more',col:0xff7a3a},{id:'goldfish',n:'Golden Goldfish',em:'🐠',cost:5000,gold:.012,txt:'More golden legendary fish',col:0xffc83a},
  {id:'puffer',n:'Puffer Pal',em:'🐡',cost:4000,val:.1,txt:'+10% fish value',col:0xd8c06a},{id:'eelpet',n:'Spark Eel',em:'⚡',cost:7000,bite:1.3,txt:'Fish bite faster',col:0x6ae8ff}];
@@ -2788,7 +2796,7 @@ function renderEx2Shop(){const P=S.pets;
   return `<div class="scard${on?' on':''}"><span class="em" aria-hidden="true">${p.em}</span><b>${p.n}</b><small>${p.txt}</small>${on?`<button class="ghost" data-pet="${p.k}:off">Put away</button>`:own?`<button class="ghost" data-pet="${p.k}:${p.id}">Bring along</button>`:`<button data-pet="${p.k}:${p.id}" ${S.coins<p.cost?'disabled':''}>Buy · ${fmt(p.cost)}</button>`}</div>`}).join('');
  $('#crew').innerHTML=CREW.map(c=>{const own=crewHas(c.id);return `<div class="scard${own?' on':''}"><span class="em" aria-hidden="true">${c.em}</span><b>${c.n}</b><small>${c.txt} · wage ${fmt(c.wage)}/day</small>${own?`<button class="ghost" data-crew="fire:${c.id}">Let go</button>`:`<button data-crew="${c.id}" ${S.coins<c.cost?'disabled':''}>Hire · ${fmt(c.cost)}</button>`}</div>`}).join('')}
 document.addEventListener('click',e=>{const tu=e.target.closest('[data-tup]');if(tu&&!tu.disabled){const u=TUP.find(x=>x.id===tu.dataset.tup),lv=trapUp(u.id);if(lv<3&&S.coins>=u.c[lv]){S.coins-=u.c[lv];S.trapUp[u.id]=lv+1;toast(`${u.em} ${u.n} level ${lv+1}`);save();renderUI()}return}
- const pe=e.target.closest('[data-pet]');if(pe&&!pe.disabled){const [k,id]=pe.dataset.pet.split(':');if(id==='off')S.pets[k+'On']=null;else{const p=(k==='fish'?FPETS:DOGS).find(x=>x.id===id);if(!S.pets[k].includes(id)){if(S.coins<p.cost)return;S.coins-=p.cost;S.pets[k].push(id);toast(`${k==='fish'?p.em:'🐕'} You got a ${p.n}!`)}S.pets[k+'On']=id}save();renderUI();return}
+ const pe=e.target.closest('[data-pet]');if(pe&&!pe.disabled&&pe.dataset.pet.includes(':')){const [k,id]=pe.dataset.pet.split(':');if(id==='off')S.pets[k+'On']=null;else{const p=(k==='fish'?FPETS:DOGS).find(x=>x.id===id);if(!S.pets[k].includes(id)){if(S.coins<p.cost)return;S.coins-=p.cost;S.pets[k].push(id);toast(`${k==='fish'?p.em:'🐕'} You got a ${p.n}!`)}S.pets[k+'On']=id}save();renderUI();return}
  const cr=e.target.closest('[data-crew]');if(cr&&!cr.disabled){const v=cr.dataset.crew;if(v.startsWith('fire:')){S.crew=S.crew.filter(x=>x!==v.slice(5))}else{const c=CREW.find(x=>x.id===v);if(S.coins>=c.cost&&!crewHas(v)){S.coins-=c.cost;S.crew.push(v);toast(`${c.em} ${c.n} joined your crew!`,`Wage: ${fmt(c.wage)} coins per game day`)}}save();renderUI();return}
  const se=e.target.closest('[data-season]');if(se){S.seasonMode=se.dataset.season;lastSeason=season();applyArea();save();for(const b of document.querySelectorAll('[data-season]'))b.classList.toggle('on',b.dataset.season===S.seasonMode);return}
  const au=e.target.closest('[data-aud]');if(au){const k=au.dataset.aud;S[k]=!S[k];audInit();audVol();save();renderUI();return}});
@@ -3312,7 +3320,7 @@ function busted(){const st=S.wanted;caughtT=0;S.wanted=0;JAIL.fine=Math.min(S.co
 
 /* ================= world map (K) ================= */
 const WMAP={on:false};{const d=document.createElement('div');d.id='wmap';d.hidden=true;d.style.cssText='position:fixed;inset:0;z-index:45;background:rgba(8,12,18,.82);align-items:center;justify-content:center;flex-direction:column;gap:8px';
- d.innerHTML='<div style="display:flex;gap:10px;align-items:center"><div style="font:400 32px Lilita One,sans-serif;color:#ffd166">🗺️ World Map <span style="font-size:14px;opacity:.6">v72</span></div><input id="wmaps" placeholder="🔎 Search: skatepark, gym, bank..." autocomplete="off" style="font:800 17px Nunito,sans-serif;padding:9px 14px;border-radius:12px;border:2px solid #ffd166;background:#11161d;color:#fff;width:300px;outline:none"><button id="wmapx" style="font:800 17px Nunito,sans-serif;padding:9px 16px;border-radius:12px;border:0;background:#ff6a5a;color:#fff;cursor:pointer">✕ Close</button></div><div style="display:flex;gap:12px;align-items:flex-start"><canvas id="wmapc" width="1100" height="1300" style="background:#4f7a3a;height:min(80vh,1300px);aspect-ratio:1100/1300;border-radius:18px;box-shadow:0 10px 40px #0008;cursor:pointer"></canvas><div id="wmapr" style="width:250px;max-height:80vh;overflow:auto;display:flex;flex-direction:column;gap:6px"></div></div><div style="font:800 14px Nunito,sans-serif;color:#cfd8e3">Click a place to set a 📍 GPS marker · Esc or K to close</div>';d.style.display='none';document.body.appendChild(d);WMAP.el=d;WMAP.cv=d.querySelector('canvas')}
+ d.innerHTML='<div style="display:flex;gap:10px;align-items:center"><div style="font:400 32px Lilita One,sans-serif;color:#ffd166">🗺️ World Map <span style="font-size:14px;opacity:.6">v75</span></div><input id="wmaps" placeholder="🔎 Search: skatepark, gym, bank..." autocomplete="off" style="font:800 17px Nunito,sans-serif;padding:9px 14px;border-radius:12px;border:2px solid #ffd166;background:#11161d;color:#fff;width:300px;outline:none"><button id="wmapx" style="font:800 17px Nunito,sans-serif;padding:9px 16px;border-radius:12px;border:0;background:#ff6a5a;color:#fff;cursor:pointer">✕ Close</button></div><div style="display:flex;gap:12px;align-items:flex-start"><canvas id="wmapc" width="1100" height="1300" style="background:#4f7a3a;height:min(80vh,1300px);aspect-ratio:1100/1300;border-radius:18px;box-shadow:0 10px 40px #0008;cursor:pointer"></canvas><div id="wmapr" style="width:250px;max-height:80vh;overflow:auto;display:flex;flex-direction:column;gap:6px"></div></div><div style="font:800 14px Nunito,sans-serif;color:#cfd8e3">Click a place to set a 📍 GPS marker · Esc or K to close</div>';d.style.display='none';document.body.appendChild(d);WMAP.el=d;WMAP.cv=d.querySelector('canvas')}
 const MAPX=[-360,360],MAPZ=[-300,720],mapP=(x,z)=>[(x-MAPX[0])/(MAPX[1]-MAPX[0])*1100,(z-MAPZ[0])/(MAPZ[1]-MAPZ[0])*1300];
 const MAPICON={dealer:'🚗',gas:'⛽',spice:'🧂',race:'🏁',bank:'🏦',clothes:'👕',museum:'🏛️',hospital:'🏥',jail:'🚔',gym:'🏋️',seaplane:'✈️',wash:'🧽',hotel:'🏨',saves:'💾',park:'🌳'};
 function drawWorldMap(){const c=WMAP.cv.getContext('2d');c.clearRect(0,0,1100,1300);c.fillStyle='#4f7a3a';c.fillRect(0,0,1100,1300);
@@ -3746,7 +3754,7 @@ function sfTick(dt){if(!SF.on)return;const sp=SF.sp;DRV.x=sp.x;DRV.z=sp.z;let ui
  else if(SF.phase==='bite'){ui=`<div style="font:400 40px Lilita One,sans-serif;color:#ffd166">❗ BITE! Press SPACE!</div>`;if(SF.t<=0){SF.phase='wait';SF.t=rnd(2.5,6);SF.msg='😕 Too slow, it got away'}}
  else if(SF.phase==='reel'){const s=SF.fish,str=s.str||1;SF.surge-=dt;if(SF.surge<-rnd(1,2.5))SF.surge=rnd(.4,.9);const pulling=SF.surge>0;
   if(SF.hold){SF.prog+=dt*.2/(.6+str*.22)*(pulling?.35:1)*(ROD.boost||1)*(ROD.dragOn?.75+.5*ROD.drag:1);SF.ten+=dt*(.32+str*.1+(pulling?.75:0))*(ROD.dragOn?.65+.7*ROD.drag:1)}else{SF.ten-=dt*.75;SF.prog-=dt*(pulling?.09:.035)}SF.ten=clamp(SF.ten,0,1.2);
-  if(SF.ten>=1){SF.phase='wait';SF.t=rnd(3,6);SF.msg='💥 SNAP! The line broke';try{sfx('snap')}catch(e){}}
+  if(FROST.on()&&FROST.who==='sf')SF.ten=Math.min(SF.ten,FROST.ten);if(SF.ten>=1){SF.phase='wait';SF.t=rnd(3,6);SF.msg='💥 SNAP! The line broke';try{sfx('snap')}catch(e){}}
   else if(SF.prog<=0){SF.phase='wait';SF.t=rnd(3,6);SF.msg='🐟 It shook off the hook'}
   else if(SF.prog>=1){const c=addCatch(s.id);SF.phase='wait';SF.t=rnd(3,7);SF.msg=`🎉 ${c.s.name}! ${c.wt} kg`;toast(`🎣 ${c.s.name}${c.isNew?' · New species!':''}`,`${c.wt} kg · worth ${fmt(c.val)} coins · in your cooler`);try{sfx('ching');addXP(6)}catch(e){}(window.SFHOOK||[]).forEach(f=>{try{f(c,SF)}catch(e){}});try{save();renderUI()}catch(e){}}
   ui=`<div style="font:400 26px Lilita One,sans-serif">Reeling in… ${pulling?'<span style="color:#ff8a7a">it\'s pulling!</span>':''}</div><div style="opacity:.85">HOLD <b>SPACE</b> to reel. Let go if the line gets too tight!</div>
@@ -4136,7 +4144,7 @@ const LEGENDS=[{id:'whiskers',area:'lake',cond:()=>curTod()==='night'&&Math.hypo
  {id:'ghostmarlin',area:'ocean',cond:()=>(S.wx==='storm'||S.wx==='rain')&&Math.hypot(g.land.x,g.land.z)>250,hint:'Far out at sea, during rain or a storm.',rumor:'Sailors whisper about a pale marlin that hunts far out at sea, but only when the rain comes.'},
  {id:'emberking',area:'lava',cond:()=>S.rod>=4,hint:'Needs a really strong rod (the 5th rod or better).',rumor:'They say the Ember King snaps any weak rod like a twig. Bring your best one.'},
  {id:'frostjaw',area:'ice',cond:()=>curTod()!=='day',hint:'Through the winter ice, at sunset or night.',rumor:'In winter, something with ice-blue teeth bites through the ice holes after the sun goes down.'}];
-function legendRoll(){const L=LEGENDS.find(l=>l.area===fishArea());if(!L||!L.cond())return;const caught=S.legends&&S.legends[L.id];if(Math.random()>(caught?.06:.3))return;const sp=spById(L.id),r=rollFish(sp);g.catch={fish:true,s:sp,wt:r.wt,len:r.len,legend:1}}
+function legendRoll(){const L=LEGENDS.find(l=>l.area===fishArea());if(!L||!L.cond())return;const caught=S.legends&&S.legends[L.id];if(Math.random()>(caught?.06:.3)*(srod('golden')?2:1))return;const sp=spById(L.id),r=rollFish(sp);g.catch={fish:true,s:sp,wt:r.wt,len:r.len,legend:1}}
 function legendsHTML(){S.legends=S.legends||{};return LEGENDS.map(L=>{const s=spById(L.id),n=S.legends[L.id],j=S.journal[L.id];return `<div class="rcard"><span class="em">${n?'🌟':'❓'}</span><div>${n?s.name:'??? (a legend of '+AREAS[L.area==='ice'?'lake':L.area].name+')'}<small>${n?`Caught ${n}× · record ${j?j.best:'?'} kg`:L.rumor}<br><i>Clue: ${L.hint}</i></small></div></div>`}).join('')}
 /* clues in the world: huge ripples at night, rumors in chat */
 {let toldNight=-1;setInterval(()=>{if(DRV.on||SW.on||BZ.on)return;S.legends=S.legends||{};
@@ -4235,7 +4243,7 @@ function floaterSweep(){const bb=new THREE.Box3(),M=new THREE.Matrix4(),P=new TH
    if(bb.min.y>ground(cx,cz)+9&&bb.max.y-bb.min.y<60&&!held(bb,o)){o.visible=false;window.__FLOATERS.push((o.name||o.geometry.type)+'@'+cx.toFixed(0)+','+bb.min.y.toFixed(0)+','+cz.toFixed(0))}})}}
 Promise.all([natReady,charReady]).then(()=>{setTimeout(()=>{try{floaterSweep()}catch(e){reportErr('floaters',e)}},6000);setTimeout(()=>{try{floaterSweep()}catch(e){}},20000)});
 
-/* ================= v69: real fishing-rod controller (ESP32 Bluetooth keyboard) =================
+/* ================= v69: real fishing-rod controller (ESP32 Bluetooth keyboard) v76: crank also reels the line in and hooks bites =================
    The rod sends:  C = cast/hook button (held like the mouse button)
                    X = one click of the spinning reel (crank = reel in, faster = faster)
                    E = take the wheel / use        Space = spare button */
@@ -4247,37 +4255,57 @@ addEventListener('keydown',e=>{if(chatOpen||(e.code!=='KeyC'&&e.code!=='KeyX'))r
   if(SF.on){window.dispatchEvent(new KeyboardEvent('keydown',{code:'Space',bubbles:true}));return}
   if(!DRV.on&&!SW.on)rodMouse(true)}
  else{const now=performance.now();ROD.ticks.push(now);ROD.ticks=ROD.ticks.filter(t=>now-t<1000);const rate=ROD.ticks.length;ROD.boost=clamp(rate/7,.6,1.7);
-  if(SF.on){if(SF.phase==='reel'){SF.hold=true;clearTimeout(ROD.upT);ROD.upT=setTimeout(()=>{if(!ROD.cDown)SF.hold=false},220)}return}
-  if(!DRV.on&&!SW.on&&g.mode==='reel'){if(!ROD.held){ROD.held=true;rodMouse(true)}clearTimeout(ROD.upT);ROD.upT=setTimeout(()=>{ROD.held=false;ROD.boost=1;if(!ROD.cDown)rodMouse(false)},220)}}},true);
+  if(SF.on){if(SF.phase==='bite')window.dispatchEvent(new KeyboardEvent('keydown',{code:'Space',bubbles:true}));if(SF.phase==='reel'){SF.hold=true;clearTimeout(ROD.upT);ROD.upT=setTimeout(()=>{if(!ROD.cDown)SF.hold=false},220)}return}
+  if(!DRV.on&&!SW.on&&(g.mode==='reel'||g.mode==='wait'||g.mode==='bite')){if(!ROD.held){ROD.held=true;rodMouse(true)}clearTimeout(ROD.upT);ROD.upT=setTimeout(()=>{ROD.held=false;ROD.boost=1;if(!ROD.cDown)rodMouse(false)},220)}}},true);
 addEventListener('keyup',e=>{if(e.code!=='KeyC'||!ROD.cDown)return;ROD.cDown=false;e.preventDefault();e.stopImmediatePropagation();
  if(SF.on){window.dispatchEvent(new KeyboardEvent('keyup',{code:'Space',bubbles:true}));return}if(!DRV.on&&!SW.on&&!ROD.held)rodMouse(false)},true);
+/* v76: better graphics (sharp textures) + city level locks */
+{const maxA=Math.min(16,renderer.capabilities.getMaxAnisotropy?renderer.capabilities.getMaxAnisotropy():1),A=S.gfx==='potato'?1:S.gfx==='low'?4:maxA;
+ const KEYS=['map','normalMap','roughnessMap','metalnessMap','aoMap','emissiveMap','bumpMap'];
+ const sharpen=root=>{if(A<=1||!root||!root.traverse)return;root.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];for(const m of ms)for(const k of KEYS){const t=m&&m[k];if(t&&t.isTexture&&!t.isRenderTargetTexture&&t.anisotropy<A&&t.image){t.anisotropy=A;t.needsUpdate=true}}})};
+ const run=()=>{try{sharpen(scene);if(typeof B!=='undefined'&&B.scene)sharpen(B.scene)}catch(e){}};setTimeout(run,3000);setInterval(run,8000)}
+const CITY_LV=10,REST_LV=5,FREE_SPOT=/^(boat|bus_|hospital|jail)/,isRestK=k=>/^rest\d?$/.test(k||'');
+function cityLock(k){const need=isRestK(k)?REST_LV:CITY_LV;if(lvl()>=need)return false;try{if(LOCS[k]&&bzOpen(k))return false}catch(e){}say(`🔒 ${isRestK(k)?'Your restaurant':'This part of the city'} unlocks at level ${need} (you are level ${lvl()})`,2.6);return true}
+{const _sa=spotAct;spotAct=function(s){if(s&&!FREE_SPOT.test(s.id)&&cityLock(s.id))return;return _sa(s)}}
+{const _be=bizEnter;bizEnter=function(k){if(cityLock(k))return;return _be(k)}}
+{const _op=openPanel;openPanel=function(tab){if(tab==='rest'&&!S.rest.lvl&&lvl()<REST_LV){say(`🔒 Your restaurant unlocks at level ${REST_LV} (you are level ${lvl()})`,2.6);return}return _op(tab)}}
 /* v70: rod tension feedback over USB (Web Serial, Chrome/Edge) */
-const FEEL={port:null,w:null,busy:false,prev:'idle',lastTen:0,enc:new TextEncoder(),btn:null};
-function feelSend(t){if(!FEEL.w||FEEL.busy)return;FEEL.busy=true;FEEL.w.write(FEEL.enc.encode(t)).catch(()=>feelLost()).finally(()=>FEEL.busy=false)}
-function feelLost(){try{FEEL.w&&FEEL.w.releaseLock()}catch(e){}FEEL.w=null;FEEL.port=null;feelBtn()}
-function feelBtn(){if(!FEEL.btn)return;FEEL.btn.textContent=FEEL.w?'🎣 Rod feel: ON':'🎣 Connect rod feel';FEEL.btn.style.background=FEEL.w?'#1f7a4a':'#24303c'}
-async function feelOpen(port,quiet){try{if(!port.writable)await port.open({baudRate:115200});FEEL.port=port;FEEL.w=port.writable.getWriter();feelBtn();feelRead(port);feelSend('H\n');if(!quiet)toast('🎣 Rod feel connected!','The reel gets stiff and the rod rumbles when a fish pulls','#9be3ff')}catch(e){if(!quiet)toast('Could not connect the rod','Close Arduino Serial Monitor, replug the rod, and try again','#ff8a7a')}}
+const FEEL={devs:[],w:null,busy:false,prev:'idle',lastTen:0,pv:null,enc:new TextEncoder(),btn:null};
+function feelOn(){return FEEL.devs.length>0||!!FEEL.w}
+function feelSend(t){const by=FEEL.enc.encode(t);for(const d of FEEL.devs){if(d.busy)continue;d.busy=true;d.w.write(by).catch(()=>feelDrop(d)).finally(()=>d.busy=false)}
+ if(FEEL.w&&!FEEL.busy){FEEL.busy=true;FEEL.w.write(by).catch(()=>{FEEL.w=null}).finally(()=>FEEL.busy=false)}}
+function feelDrop(d){try{d.w.releaseLock()}catch(e){}FEEL.devs=FEEL.devs.filter(x=>x!==d);feelBtn()}
+function feelLost(){for(const d of [...FEEL.devs])feelDrop(d)}
+function feelBtn(){if(!FEEL.btn)return;const n=FEEL.devs.length,names=FEEL.devs.map(d=>d.kind==='wheel'?'🛞 Wheel':d.kind==='rod'?'🎣 Rod':'🎮 Device').join(' + ');
+ FEEL.btn.textContent=n?`${names} ✓  (+ add)`:'🎣 Connect rod / wheel';FEEL.btn.style.background=n?'#1f7a4a':'#24303c'}
+async function feelOpen(port,quiet){if(FEEL.devs.some(d=>d.port===port))return;try{if(!port.writable)await port.open({baudRate:115200});const d={port,w:port.writable.getWriter(),busy:false,kind:null};FEEL.devs.push(d);feelBtn();feelRead(port,d);feelSend('H\n');if(!quiet)toast('🎮 Connected!','Rod: feel the fish · Wheel: steer boats and cars','#9be3ff')}catch(e){if(!quiet)toast('Could not connect','Close Arduino Serial Monitor, replug it, and try again','#ff8a7a')}}
 function feelState(){
  if(SF.on){const ph=SF.phase==='bite'?'bite':SF.phase==='reel'?'reel':'idle';return{ph,ten:ph==='reel'?Math.min(1,SF.ten):0,surge:ph==='reel'&&SF.surge>0,leg:!!(SF.fish&&SF.fish.legend)}}
  const ph=g.mode==='bite'?'bite':g.mode==='reel'?'reel':'idle';return{ph,ten:ph==='reel'?Math.min(1,g.tension):0,surge:ph==='reel'&&!!g.surging,leg:!!(g.catch&&(g.catch.legend||g.catch.boss||g.catch.s&&g.catch.s.legend))}}
-function feelTick(){if(!FEEL.w)return;let st;try{st=feelState()}catch(e){return}
+function feelTick(){if(!feelOn())return;let st;try{st=feelState()}catch(e){return}
  if(st.ph==='bite'&&FEEL.prev!=='bite')feelSend('B\n');
  if(FEEL.prev==='reel'&&st.ph!=='reel'&&st.ph!=='bite')feelSend(FEEL.lastTen>.85?'S\n':'L\n');
  FEEL.prev=st.ph;if(st.ph==='reel')FEEL.lastTen=st.ten;
- feelSend('T'+Math.round(st.ten*100)+(st.surge?' U':'')+(st.leg?' G':'')+'\n')}
+ feelSend('T'+Math.round(st.ten*100)+(st.surge?' U':'')+(st.leg?' G':'')+'\n');
+ // crash shake for the wheel: a sudden loss of speed
+ let v=null;try{v=DRV.on&&DRV.mode!=='walk'&&DRV.car?Math.abs(DRV.v):g_pl.onHelm?Math.abs(boat.v):null}catch(e){}
+ if(v!=null&&FEEL.pv!=null){const drop=FEEL.pv-v;if(drop>2.4)feelSend('C'+Math.min(100,Math.round(drop*14))+'\n')}FEEL.pv=v}
 if('serial' in navigator){
  const b=document.createElement('button');b.id='feelbtn';b.style.cssText='position:fixed;left:6px;bottom:22px;z-index:6;font:12px sans-serif;color:#fff;border:1px solid #ffffff44;border-radius:12px;padding:4px 10px;cursor:pointer;opacity:.85';
- b.addEventListener('click',async e=>{e.stopPropagation();if(FEEL.w){feelSend('T0\n');feelLost();return}try{const port=await navigator.serial.requestPort();await feelOpen(port)}catch(err){}});
+ b.addEventListener('click',async e=>{e.stopPropagation();try{const port=await navigator.serial.requestPort();await feelOpen(port)}catch(err){}});
  document.body.appendChild(b);FEEL.btn=b;feelBtn();
- navigator.serial.getPorts().then(ps=>{if(ps[0])feelOpen(ps[0],true)}).catch(()=>{});
- navigator.serial.addEventListener('disconnect',ev=>{if(ev.target===FEEL.port){feelLost();toast('Rod unplugged','Plug it back in and click 🎣 Connect rod feel','#ffd166')}});
+ navigator.serial.getPorts().then(ps=>{for(const p of ps)feelOpen(p,true)}).catch(()=>{});
+ navigator.serial.addEventListener('disconnect',ev=>{const d=FEEL.devs.find(x=>x.port===ev.target);if(d){feelDrop(d);toast(`${d.kind==='wheel'?'Wheel':'Rod'} unplugged`,'Plug it back in and click the Connect button','#ffd166')}});
  setInterval(()=>{try{feelTick()}catch(e){}},50)}
 window.__FEEL=FEEL;
 
 /* v71: messages FROM the rod: F<power> = swing cast, D<0-100> = drag knob */
-async function feelRead(port){if(!port.readable)return;let rd;try{rd=port.readable.getReader()}catch(e){return}const dec=new TextDecoder();let buf='';
- try{for(;;){const {value,done}=await rd.read();if(done)break;buf+=dec.decode(value);let i;while((i=buf.indexOf('\n'))>=0){const ln=buf.slice(0,i).trim();buf=buf.slice(i+1);try{rodMsg(ln)}catch(e){}}if(buf.length>200)buf=''}}catch(e){}finally{try{rd.releaseLock()}catch(e){}}}
-function rodMsg(m){if(!m)return;const k=m[0],n=parseInt(m.slice(1));
+async function feelRead(port,dev){if(!port.readable)return;let rd;try{rd=port.readable.getReader()}catch(e){return}const dec=new TextDecoder();let buf='';
+ try{for(;;){const {value,done}=await rd.read();if(done)break;buf+=dec.decode(value);let i;while((i=buf.indexOf('\n'))>=0){const ln=buf.slice(0,i).trim();buf=buf.slice(i+1);try{rodMsg(ln,dev)}catch(e){}}if(buf.length>200)buf=''}}catch(e){}finally{try{rd.releaseLock()}catch(e){}}}
+function rodMsg(m,dev){if(!m)return;const k=m[0],n=parseInt(m.slice(1));
+ if(k==='I'){if(dev){dev.kind=/WHEEL/i.test(m)?'wheel':/ROD/i.test(m)?'rod':null;feelBtn()}return}
+ if(k==='A'){const [a,b]=m.slice(1).split(',').map(Number);if(isFinite(a)&&isFinite(b)){WH.steer=clamp(-a/100,-1,1);WH.thr=clamp(b/100,-1,1);WH.t=performance.now();if(dev&&!dev.kind){dev.kind='wheel';feelBtn()}if(!WH.seen){WH.seen=true;toast('🛞 Steering wheel connected!','Take the helm or get in a car to drive with it','#9be3ff')}}return}
+ if(k==='K'){WH.horn=m[1]==='1';if(WH.horn)honk();return}
  if(k==='D'&&!isNaN(n)){ROD.drag=clamp(n/100,0,1);if(!ROD.dragOn){ROD.dragOn=true;toast('🎚️ Drag knob connected','Loose = safer but slower · Tight = faster but riskier','#9be3ff')}dragChip();return}
  if(k==='F'&&!isNaN(n)){rodSwing(clamp(n/100,.05,1))}}
 function rodSwing(pw){if(panelOpen||cardOpen||chatOpen||cmodalOpen||BZ.on)return;
@@ -4318,6 +4346,38 @@ window.__catchPhoto=catchPhoto;
 /* v72: put every city car and bus on its road right away (they used to wait at the lake centre until you went on land) */
 function trafPlace(){for(const c of TRAF){if(c.x!=null||!c.r||!c.c)continue;try{let [x,z,dx,dz]=routeAt(c.r,c.s);dx*=c.dir;dz*=c.dir;const px=x-dz*3.4,pz=z+dx*3.4;c.x=px;c.z=pz;c.c.g.position.set(px,surfY(px,pz)+.02,pz);c.c.g.rotation.y=Math.atan2(dx,dz)}catch(e){}}}
 trafPlace();setInterval(trafPlace,1000);
+
+/* v75: on-screen button to switch 1st / 3rd person (same as the P key) */
+{const vb=document.createElement('button');vb.id='viewbtn';vb.style.cssText='position:fixed;left:6px;bottom:50px;z-index:6;font:12px sans-serif;color:#fff;background:#24303c;border:1px solid #ffffff44;border-radius:12px;padding:4px 10px;cursor:pointer;opacity:.85';
+ const lab=()=>{vb.textContent=S.view==='first'?'👁 See yourself (P)':'👁 First person (P)'};
+ vb.addEventListener('click',e=>{e.stopPropagation();S.view=S.view==='first'?'third':'first';S.viewSet=true;save();say(S.view==='first'?'First-person view':'Third-person view',1.4);lab();vb.blur()});
+ document.body.appendChild(vb);lab();setInterval(lab,500)}
+/* v74: steering wheel (analog over USB) */
+const WH={steer:0,thr:0,t:-1e9,horn:false,seen:false,hornT:0,live(){return performance.now()-this.t<400?this:null}};
+function honk(){try{const tn=(f,d,v,dl)=>{const o=tone(f,d,'square',v,dl);return o};tn(392,.32,.07,0);tn(494,.32,.06,0)}catch(e){}
+ try{if(DRV.on)say('📯 Beep beep!',.8);else if(g_pl.onHelm)say('📯 HOOONK!',.8)}catch(e){}}
+setInterval(()=>{if(WH.horn&&WH.live()){WH.hornT++;if(WH.hornT%6===0)honk()}else WH.hornT=0},50);
+window.__WH=WH;
+/* v74: special rods */
+const SRODS=[{id:'magnet',em:'🧲',name:'Magnet Rod',cost:2500,lv:6,txt:'Treasure chests come up 3× more often, and they hold 50% more coins'},
+ {id:'frost',em:'❄️',name:'Frost Rod',cost:4000,lv:10,txt:'Press Q while reeling: the tension bar freezes for 4 seconds so the line can’t snap (recharges in 25 s)'},
+ {id:'golden',em:'🌟',name:'Golden Rod',cost:12000,lv:18,txt:'Golden fish show up 4× more often and legendary fish 2× more often'}];
+function srod(id){return S.srod===id}
+function renderSrods(){let el=document.getElementById('srods');if(!el){const r=document.getElementById('rods');if(!r)return;const h=document.createElement('h3');h.textContent='Special rods';el=document.createElement('div');el.className='grid';el.id='srods';r.after(h,el)}
+ S.srods=S.srods||[];const L=(()=>{try{return lvl()}catch(e){return 99}})();
+ el.innerHTML=SRODS.map(r=>{const own=S.srods.includes(r.id),on=S.srod===r.id,poor=!own&&S.coins<r.cost;let btn;
+  if(on)btn=`<button class="ghost" data-srod="off">✓ Equipped · take off</button>`;else if(own)btn=`<button data-srod="${r.id}">Equip</button>`;else if(L<r.lv)btn=`<button disabled>Needs level ${r.lv}</button>`;else btn=`<button data-srod="${r.id}" ${poor?'disabled':''}>Buy · ${fmt(r.cost)}</button>`;
+  return `<div class="scard${on?' on':''}${poor?' poor':''}"><span class="em" aria-hidden="true">${r.em}</span><b>${r.name}</b><small>${r.txt}. Works with your regular rod.</small>${btn}</div>`}).join('')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-srod]');if(!b||b.disabled)return;const id=b.dataset.srod;S.srods=S.srods||[];
+ if(id==='off'){S.srod=null;toast('Special rod taken off','')}else{const r=SRODS.find(x=>x.id===id);if(!r)return;if(!S.srods.includes(id)){if(S.coins<r.cost)return;S.coins-=r.cost;S.srods.push(id);toast(`${r.em} You got the ${r.name}!`,r.txt,'#ffe08a')}S.srod=id;if(id==='frost')toast('❄️ Frost Rod','Press Q while reeling to freeze the tension','#bfe6ff')}
+ save();renderUI();try{renderSrods()}catch(e){}});
+const FROST={until:0,ready:0,ten:0,who:'boat',on(){return performance.now()<this.until}};
+window.addEventListener('keydown',e=>{if(e.code!=='KeyQ'||e.repeat||!srod('frost'))return;if(chatOpen||panelOpen||cardOpen||cmodalOpen)return;
+ const reelB=g.mode==='reel',reelS=SF.on&&SF.phase==='reel';if(!reelB&&!reelS){say('❄️ Use the Frost Rod while reeling in a fish',1.4);return}
+ const now=performance.now();if(now<FROST.ready){say(`❄️ Frost recharging… ${Math.ceil((FROST.ready-now)/1000)} s`,1.2);return}
+ FROST.who=reelS?'sf':'boat';FROST.ten=reelS?SF.ten:g.tension;FROST.until=now+4000;FROST.ready=now+25000;say('❄️ FROZEN! The line can’t snap for 4 seconds',1.6);try{sfx('shutter')}catch(_){}try{flashEl.style.background='#bfe6ff';flashEl.style.transition='none';flashEl.style.opacity=.35;setTimeout(()=>{flashEl.style.transition='opacity .6s';flashEl.style.opacity=0;setTimeout(()=>flashEl.style.background='',700)},80)}catch(_){}});
+setInterval(()=>{try{const b=document.querySelector('#bten');if(b)b.style.filter=FROST.on()?'hue-rotate(170deg) saturate(1.6)':''}catch(e){}},200);
+window.__SR={SRODS,FROST,srod};
 /* ================= go ================= */
 $('#unstuck').addEventListener('click',e=>{e.stopPropagation();const T=(n,f)=>{try{f()}catch(err){reportErr&&reportErr('unstuck '+n,err)}};
  T('photo',()=>{if(PH.on)photoToggle()});PH.on=false;document.body.classList.remove('photo');T('panel',()=>{$('#panel').hidden=true;panelOpen=false});cardOpen=false;chatOpen=false;T('cm',()=>{cmodalOpen=false;$('#cmodal').hidden=true});
@@ -4332,5 +4392,5 @@ addEventListener('error',ev=>reportErr('page',ev.error||ev.message));addEventLis
 const GT=(n,f)=>{try{f()}catch(e){reportErr(n,e)}};
 renderer.setAnimationLoop(now=>{const dt=Math.min(.05,(now-last)/1000);last=now;GT('ex2',()=>ex2Tick(dt));GT('ex3',()=>ex3Tick(dt));GT('ex4',()=>ex4Tick(dt));GT('crash',()=>{crashTick(dt);crash2Tick(dt)});GT('wild',()=>wildTick(dt));GT('wp',()=>wpTick());GT('police',()=>{wantedTick(dt);thiefTick(dt)});GT('gym',()=>gymTick(dt));GT('sf',()=>sfTick(dt));GT('prog',()=>progTick(dt));GT('time',()=>timeTick(dt));GT('tour',()=>tourTick(dt));GT('deliv',()=>delivTick(dt));if(CUT.on){GT('cut',()=>cutTick(dt));GT('cutdraw',()=>{if(!CUT.on)return;const rp=composer.passes[0];rp.scene=CUT.scene;rp.camera=CUT.cam;try{composer.render(dt)}finally{rp.scene=scene;rp.camera=camera}});if(!PH.on){GT('update',()=>update(dt))}}else if(BZ.on){GT('biz',()=>bizUpdate(dt));GT('bizdraw',()=>{const rp=composer.passes[0];rp.scene=BZ.cur.scene;rp.camera=BZ.cur.cam;try{composer.render(dt)}finally{rp.scene=scene;rp.camera=camera}})}else{if(!PH.on){GT('update',()=>update(dt));GT('skp',()=>skpTick(dt));GT('raid',()=>raidTick(dt));GT('traffic',()=>trafficTick(dt))}GT('draw',()=>composer.render(dt));GT('cphoto',cpTick);if(PH.snap){PH.snap=false;GT('photo',()=>photoSnap())}}if(LATE.prev)GT('prev',()=>prevRender(dt))});
 </script>
-<div style="position:fixed;left:6px;bottom:4px;font:11px sans-serif;color:#fff;opacity:.35;z-index:5;pointer-events:none">v72</div>
+<div style="position:fixed;left:6px;bottom:4px;font:11px sans-serif;color:#fff;opacity:.35;z-index:5;pointer-events:none">v75</div>
 </body></html>
