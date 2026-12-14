@@ -983,16 +983,16 @@ const bodyG=new THREE.Group();boatG.add(bodyG);const hatG=new THREE.Group();
  const hip=new THREE.Mesh(new THREE.BoxGeometry(.3,.2,.18),pantsM);hip.position.set(0,.95,.07);bodyG.add(hip);
  const tor=new THREE.Mesh(new THREE.CapsuleGeometry(.165,.52,4,12),shirtM);tor.position.set(0,1.36,.1);tor.scale.set(1,1,.62);bodyG.add(tor);
  const neck=new THREE.Mesh(new THREE.CylinderGeometry(.06,.07,.12,10),INVIS);neck.position.y=1.8;bodyG.add(neck);
- const head=new THREE.Mesh(new THREE.SphereGeometry(.14,20,14),INVIS);head.position.y=1.97;bodyG.add(head);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.14,20,14),INVIS);head.position.y=1.97;bodyG.add(head);bodyG.userData.hn=[neck,head];
  hatG.position.y=2.07;bodyG.add(hatG);bodyG.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}})}
-function buildHat(){hatG.clear();const L=S.look;if(!L.hat)return;
+function buildHat(){hatG.clear();if(typeof bodyG!=='undefined')bodyG.userData.hd=undefined;const L=S.look;if(!L.hat)return;
  if(L.hat===1){const cr=new THREE.Mesh(new THREE.SphereGeometry(.15,18,10,0,Math.PI*2,0,Math.PI/2),INVIS);cr.scale.y=.75;hatG.add(cr);const br=new THREE.Mesh(new THREE.BoxGeometry(.24,.02,.16),INVIS);br.position.set(0,0,-.19);hatG.add(br)}
  else if(L.hat===2){const cr=new THREE.Mesh(new THREE.CylinderGeometry(.13,.16,.13,18),INVIS);cr.position.y=.04;hatG.add(cr);const br=new THREE.Mesh(new THREE.CylinderGeometry(.16,.26,.06,24,1,true),INVIS);br.position.y=-.03;hatG.add(br)}
  else{const cr=new THREE.Mesh(new THREE.CylinderGeometry(.12,.15,.17,18),INVIS);cr.position.y=.07;hatG.add(cr);const br=new THREE.Mesh(new THREE.CylinderGeometry(.36,.36,.02,28),INVIS);br.scale.z=.85;hatG.add(br)}
  hatG.traverse(o=>{if(o.isMesh)o.castShadow=true})}
 function applyLook(){const L=S.look;skinM.color.set(SKINS[L.skin]);skinPM.color.set(SKINS[L.skin]);shirtM.color.set(SHIRTS[L.shirt]);pantsM.color.set(PANTS[L.pants]);hatM.color.set(HATC[L.hatc]);buildHat();if(LATE.look)LATE.look()}
 applyLook();
-function poseBody(){if(DRV.on){bodyG.visible=false;handR.visible=handL.visible=false;return}const helm=g_pl.onHelm,br=Math.sin(t*1.7)*.004,th3=third();bodyG.visible=!SW.on&&!th3;
+function poseBody(){if(DRV.on){bodyG.visible=false;handR.visible=handL.visible=false;return}const helm=g_pl.onHelm,br=Math.sin(t*1.7)*.004,th3=third();bodyG.visible=!SW.on&&(!th3||!pc);{const showHead=th3&&!pc;if(bodyG.userData.hd!==showHead){bodyG.userData.hd=showHead;bodyG.userData.hn[0].material=bodyG.userData.hn[1].material=showHead?skinM:INVIS;hatG.traverse(o=>{if(o.isMesh)o.material=showHead?hatM:INVIS})}}
  if(BI){bodyG.position.set(camLocal.x,BI.floor,camLocal.z);bodyG.rotation.y=helm?0:yaw}
  if(th3){handR.visible=handL.visible=false;return}camera.updateMatrixWorld(true);
  if(SW.on&&SWC.out){handR.visible=handL.visible=false;return}if(SW.on){gunG.updateMatrixWorld(true);_f.set(0,0,-1);placeHand(handR,toCam(gunG.localToWorld(_a.set(0,-.07,.02))).add(_b.set(0,br,0)),_f2.set(0,.12,-1).normalize(),1.4,1.1,-.15);
@@ -1347,7 +1347,7 @@ function npcReply(txt,bad){aiInit();const n=npcWhoFor(txt);if(!n)return;CHATMEM.
  if(AIs&&!aiOff&&!aiBusy){aiBusy=true;const typing={name:n.name,text:'is typing…',col:n.col,t:performance.now()};chatLog.push(typing);renderChat();
   const msgs=npcHist.map((m,k)=>k===npcHist.length-1?{role:'user',content:`${NPC_RULES}\n\nYou are "${n.name}". ${npcCtx()}\nRecent chat (player and fishers):\n${npcHist.slice(0,-1).map(h=>(h.role==='user'?'Player: ':'Fisher: ')+h.content).join('\n')}\n\nPlayer says: "${m.content}"\nReply only with your chat message.`}:null).filter(Boolean);
   AIs(msgs,{modelTier:'quick',cache:false}).then(res=>{let r=String(res.text||'').trim().replace(/^["']|["']$/g,'').replace(/\s+/g,' ').slice(0,180);const f=filterText(r);if(!r||f.bad)r=npcRule(txt);finish(r)})
-  .catch(e=>{if(e&&(e.code==='not_granted'))aiOff=true;finish(npcRule(txt))});
+  .catch(e=>{aiOff=true;if(!(e&&e.code==='not_granted'))setTimeout(()=>{aiOff=false},10*60*1000);finish(npcRule(txt))});  // v79: after an AI error (like a rate limit) use built-in replies for 10 min
   function finish(r){aiBusy=false;const k=chatLog.indexOf(typing);if(k>=0)chatLog.splice(k,1);npcHist.push({role:'assistant',content:r});chat(n.name,r,n.col)}
   return}
  const r=npcRule(txt);npcHist.push({role:'assistant',content:r});npcSay(n,r,rnd(800,1800))}
@@ -1503,7 +1503,7 @@ const HAIRC=['#2a1c14','#5a3a22','#8a5a2a','#d8b060','#b8442a','#e8e4dc','#1a1a1
 const CSKIN=[[0,'#ffffff'],[0,'#f0d4c0'],[0,'#c99c80'],[1,'#ffffff'],[1,'#a8887a']];
 let pc=null,pcYaw=Math.PI;const rodMount=new THREE.Group();boatG.add(rodMount);
 const _hp=new THREE.Vector3(),tpA=new THREE.Vector3(),tpO=new THREE.Vector3(),tpE=new THREE.Euler(),_rd=new THREE.Vector3(),_up3=new THREE.Vector3(0,1,0);
-const third=()=>S.view!=='first'&&!!pc&&!SW.on;
+const third=()=>S.view!=='first'&&!SW.on;  // v79: works even if the 3D character files did not load (simple body is shown instead)
 function eyeW(v){if(third()){boatG.updateMatrixWorld(true);return boatG.localToWorld(v.copy(camLocal))}return camera.getWorldPosition(v)}
 function thirdCam(){tpA.set(camLocal.x,camLocal.y-.3,camLocal.z);tpO.set(.45,.3,3.4).applyEuler(tpE.set(pitch,yaw,0,'YXZ'));
  camera.position.copy(tpA).add(tpO);camera.position.y=Math.max(camera.position.y,BI.floor+.45);camera.position.x+=Math.sin(t*53)*.03*g.shake;camera.position.y+=Math.sin(t*47)*.03*g.shake}
@@ -1575,7 +1575,7 @@ function charPlay(c,name,fade=.25,ts=1,once=false){const clip=CH.clips[name];if(
  const a=c.mixer.clipAction(clip);a.reset();a.timeScale=ts;a.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat,Infinity);a.clampWhenFinished=once;a.setEffectiveWeight(1);a.play();
  if(c.act&&c.act!==a&&fade>0)a.crossFadeFrom(c.act,fade,false);else if(c.act&&c.act!==a)c.act.stop();c.act=a;c.cur=name;c.t=0;c.next=null}
 function charTick(c,dt){c.t+=dt;if(c.next&&c.t>=c.next.at){const n=c.next.name;charPlay(c,n,.3)}c.mixer.update(dt)}
-function updatePC(dt,ui){const th3=third();rodTo(th3);if(!pc)return;pc.root.visible=th3&&!DRV.on;if(!th3)return;
+function updatePC(dt,ui){const th3=third();rodTo(th3&&!!pc);if(!pc)return;pc.root.visible=th3&&!DRV.on;if(!th3)return;
  const helm=g_pl.onHelm,mf=(keys.KeyW?1:0)-(keys.KeyS?1:0),ms=(keys.KeyD?1:0)-(keys.KeyA?1:0),mv=!helm&&!ui&&(mf||ms);
  let want;if(helm)want=Math.PI;else if(mv){const sy=Math.sin(yaw),cy=Math.cos(yaw);want=Math.atan2(-sy*mf+cy*ms,-cy*mf-sy*ms)}else want=yaw+Math.PI;
  let d=want-pcYaw;d=Math.atan2(Math.sin(d),Math.cos(d));pcYaw+=d*(1-Math.exp(-dt*10));
@@ -3355,7 +3355,7 @@ function busted(){const st=S.wanted;caughtT=0;S.wanted=0;JAIL.fine=Math.min(S.co
 
 /* ================= world map (K) ================= */
 const WMAP={on:false};{const d=document.createElement('div');d.id='wmap';d.hidden=true;d.style.cssText='position:fixed;inset:0;z-index:45;background:rgba(8,12,18,.82);align-items:center;justify-content:center;flex-direction:column;gap:8px';
- d.innerHTML='<div style="display:flex;gap:10px;align-items:center"><div style="font:400 32px Lilita One,sans-serif;color:#ffd166">🗺️ World Map <span style="font-size:14px;opacity:.6">v75</span></div><input id="wmaps" placeholder="🔎 Search: skatepark, gym, bank..." autocomplete="off" style="font:800 17px Nunito,sans-serif;padding:9px 14px;border-radius:12px;border:2px solid #ffd166;background:#11161d;color:#fff;width:300px;outline:none"><button id="wmapx" style="font:800 17px Nunito,sans-serif;padding:9px 16px;border-radius:12px;border:0;background:#ff6a5a;color:#fff;cursor:pointer">✕ Close</button></div><div style="display:flex;gap:12px;align-items:flex-start"><canvas id="wmapc" width="1100" height="1300" style="background:#4f7a3a;height:min(80vh,1300px);aspect-ratio:1100/1300;border-radius:18px;box-shadow:0 10px 40px #0008;cursor:pointer"></canvas><div id="wmapr" style="width:250px;max-height:80vh;overflow:auto;display:flex;flex-direction:column;gap:6px"></div></div><div style="font:800 14px Nunito,sans-serif;color:#cfd8e3">Click a place to set a 📍 GPS marker · Esc or K to close</div>';d.style.display='none';document.body.appendChild(d);WMAP.el=d;WMAP.cv=d.querySelector('canvas')}
+ d.innerHTML='<div style="display:flex;gap:10px;align-items:center"><div style="font:400 32px Lilita One,sans-serif;color:#ffd166">🗺️ World Map <span style="font-size:14px;opacity:.6">v79</span></div><input id="wmaps" placeholder="🔎 Search: skatepark, gym, bank..." autocomplete="off" style="font:800 17px Nunito,sans-serif;padding:9px 14px;border-radius:12px;border:2px solid #ffd166;background:#11161d;color:#fff;width:300px;outline:none"><button id="wmapx" style="font:800 17px Nunito,sans-serif;padding:9px 16px;border-radius:12px;border:0;background:#ff6a5a;color:#fff;cursor:pointer">✕ Close</button></div><div style="display:flex;gap:12px;align-items:flex-start"><canvas id="wmapc" width="1100" height="1300" style="background:#4f7a3a;height:min(80vh,1300px);aspect-ratio:1100/1300;border-radius:18px;box-shadow:0 10px 40px #0008;cursor:pointer"></canvas><div id="wmapr" style="width:250px;max-height:80vh;overflow:auto;display:flex;flex-direction:column;gap:6px"></div></div><div style="font:800 14px Nunito,sans-serif;color:#cfd8e3">Click a place to set a 📍 GPS marker · Esc or K to close</div>';d.style.display='none';document.body.appendChild(d);WMAP.el=d;WMAP.cv=d.querySelector('canvas')}
 const MAPX=[-360,360],MAPZ=[-300,720],mapP=(x,z)=>[(x-MAPX[0])/(MAPX[1]-MAPX[0])*1100,(z-MAPZ[0])/(MAPZ[1]-MAPZ[0])*1300];
 const MAPICON={dealer:'🚗',gas:'⛽',spice:'🧂',race:'🏁',bank:'🏦',clothes:'👕',museum:'🏛️',hospital:'🏥',jail:'🚔',gym:'🏋️',seaplane:'✈️',wash:'🧽',hotel:'🏨',saves:'💾',park:'🌳'};
 function drawWorldMap(){const c=WMAP.cv.getContext('2d');c.clearRect(0,0,1100,1300);c.fillStyle='#4f7a3a';c.fillRect(0,0,1100,1300);
@@ -4366,9 +4366,10 @@ function cpTick(){const rr=(a,b)=>{renderer.setRenderTarget(null);renderer.rende
   fish=P.obj.clone(true);const L=(P.c.len||.4);
   const hold=_cpP.clone().addScaledVector(front,.42).setY(_cpP.y+1.25);fish.position.copy(hold);fish.rotation.set(0,Math.atan2(front.x,front.z)+Math.PI/2,.18);
   const wasHeld=P.obj.visible;P.obj.visible=false;scene.add(fish);
-  const back=Math.max(1.9,1.5+L*1.6);CP.cam.position.copy(_cpP).addScaledVector(front,back).add(new THREE.Vector3(-front.z*.35,0,front.x*.35));CP.cam.position.y=_cpP.y+1.45;
-  CP.cam.aspect=(canvas.width||16)/(canvas.height||9);CP.cam.updateProjectionMatrix();CP.cam.lookAt(_cpP.x+front.x*.25,_cpP.y+(pc?1.35:1.25),_cpP.z+front.z*.25);
-  rr(scene,CP.cam);const src=canvas,W=640,H=480,cv=document.createElement('canvas');cv.width=W;cv.height=H;const sw=src.width,sh=src.height,sc2=Math.max(W/sw,H/sh),cw=W/sc2,ch=H/sc2;
+  const back=Math.max(pc?1.9:2.7,1.5+L*1.6);CP.cam.position.copy(_cpP).addScaledVector(front,back).add(new THREE.Vector3(-front.z*.35,0,front.x*.35));CP.cam.position.y=_cpP.y+(pc?1.45:1.6);
+  CP.cam.aspect=(canvas.width||16)/(canvas.height||9);CP.cam.updateProjectionMatrix();CP.cam.lookAt(_cpP.x+front.x*.25,_cpP.y+(pc?1.35:1.2),_cpP.z+front.z*.25);
+  const hv=[handR.visible,handL.visible];handR.visible=handL.visible=false;const bh=bodyG.userData.hn,bm=bh.map(m=>m.material),bvis=bodyG.visible;if(!pc){bodyG.visible=true;bh.forEach(m=>m.material=skinM);hatG.traverse(o=>{if(o.isMesh)o.material=hatM})}
+  rr(scene,CP.cam);handR.visible=hv[0];handL.visible=hv[1];if(!pc){bh.forEach((m,i)=>m.material=bm[i]);bodyG.visible=bvis;bodyG.userData.hd=undefined}const src=canvas,W=640,H=480,cv=document.createElement('canvas');cv.width=W;cv.height=H;const sw=src.width,sh=src.height,sc2=Math.max(W/sw,H/sh),cw=W/sc2,ch=H/sc2;
   cv.getContext('2d').drawImage(src,(sw-cw)/2,(sh-ch)/2,cw,ch,0,0,W,H);url=cv.toDataURL('image/jpeg',.88);
   scene.remove(fish);P.obj.visible=wasHeld}catch(e){try{fish&&scene.remove(fish)}catch(_){}reportErr('photo',e)}
  S.view=P.view;if(!url)return;try{sfx('shutter')}catch(e){}try{flashEl.style.transition='none';flashEl.style.opacity=.8;setTimeout(()=>{flashEl.style.transition='opacity .4s';flashEl.style.opacity=0},60)}catch(e){}
@@ -4430,5 +4431,5 @@ addEventListener('error',ev=>reportErr('page',ev.error||ev.message));addEventLis
 const GT=(n,f)=>{try{f()}catch(e){reportErr(n,e)}};
 renderer.setAnimationLoop(now=>{const dt=Math.min(.05,(now-last)/1000);last=now;GT('ex2',()=>ex2Tick(dt));GT('ex3',()=>ex3Tick(dt));GT('ex4',()=>ex4Tick(dt));GT('crash',()=>{crashTick(dt);crash2Tick(dt)});GT('wild',()=>wildTick(dt));GT('wp',()=>wpTick());GT('police',()=>{wantedTick(dt);thiefTick(dt)});GT('gym',()=>gymTick(dt));GT('sf',()=>sfTick(dt));GT('prog',()=>progTick(dt));GT('time',()=>timeTick(dt));GT('tour',()=>tourTick(dt));GT('deliv',()=>delivTick(dt));if(CUT.on){GT('cut',()=>cutTick(dt));GT('cutdraw',()=>{if(!CUT.on)return;const rp=composer.passes[0];rp.scene=CUT.scene;rp.camera=CUT.cam;try{composer.render(dt)}finally{rp.scene=scene;rp.camera=camera}});if(!PH.on){GT('update',()=>update(dt))}}else if(BZ.on){GT('biz',()=>bizUpdate(dt));GT('bizdraw',()=>{const rp=composer.passes[0];rp.scene=BZ.cur.scene;rp.camera=BZ.cur.cam;try{composer.render(dt)}finally{rp.scene=scene;rp.camera=camera}})}else{if(!PH.on){GT('update',()=>update(dt));GT('skp',()=>skpTick(dt));GT('raid',()=>raidTick(dt));GT('traffic',()=>trafficTick(dt))}GT('draw',()=>composer.render(dt));GT('cphoto',cpTick);if(PH.snap){PH.snap=false;GT('photo',()=>photoSnap())}}if(LATE.prev)GT('prev',()=>prevRender(dt))});
 </script>
-<div style="position:fixed;left:6px;bottom:4px;font:11px sans-serif;color:#fff;opacity:.35;z-index:5;pointer-events:none">v75</div>
+<div style="position:fixed;left:6px;bottom:4px;font:11px sans-serif;color:#fff;opacity:.35;z-index:5;pointer-events:none">v79</div>
 </body></html>
