@@ -655,13 +655,48 @@ function makeFish(s){const g=new THREE.Group(),h=s.h*1.15,w=h*.42;
  if(s.bill){const b=new THREE.Mesh(new THREE.ConeGeometry(.025,.45,8),new THREE.MeshStandardMaterial({color:s.d,roughness:.4}));b.rotation.z=-Math.PI/2;b.position.x=.7;g.add(b)}
  g.userData.tail=tm;g.traverse(o=>{if(o.isMesh)o.castShadow=true});return g}
 const PHOTO={},photoOK=new Set();
-for(const s of SP){const im=new Image();im.onload=()=>{photoOK.add(s.id);const tx=new THREE.Texture(im);tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=4;tx.needsUpdate=true;PHOTO[s.id]={tx,a:im.height/im.width}};im.onerror=()=>{};im.src=`img/${s.id}.png`}
+/* v79: cartoon look for fish pictures so they match the game (flat color bands, brighter, dark outline) */
+function toonify(im){try{const W=im.width,H=im.height,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+ x.filter='blur(1.6px) saturate(1.45) contrast(1.12) brightness(1.08)';x.drawImage(im,0,0);x.filter='none';
+ const src=document.createElement('canvas');src.width=W;src.height=H;const sx=src.getContext('2d');sx.drawImage(im,0,0);const A=sx.getImageData(0,0,W,H).data;
+ const id=x.getImageData(0,0,W,H),d=id.data,L=5;
+ for(let i=0;i<d.length;i+=4){const r=d[i],g=d[i+1],b=d[i+2],v=Math.max(r,g,b,1),q=Math.min(255,(Math.round(v/255*L+.15)/L)*255),k=q/v;
+  d[i]=Math.min(255,r*(.35+.65*k));d[i+1]=Math.min(255,g*(.35+.65*k));d[i+2]=Math.min(255,b*(.35+.65*k));d[i+3]=A[i+3]}
+ const R=Math.max(2,Math.round(W/170));
+ for(let y=0;y<H;y++)for(let X=0;X<W;X++){const i=(y*W+X)*4;if(A[i+3]<128)continue;let edge=false;
+  for(let dy=-R;dy<=R&&!edge;dy++)for(let dx=-R;dx<=R;dx++){if(dx*dx+dy*dy>R*R)continue;const yy=y+dy,xx=X+dx;if(yy<0||xx<0||yy>=H||xx>=W||A[(yy*W+xx)*4+3]<128){edge=true;break}}
+  if(edge){d[i]*=.28;d[i+1]*=.28;d[i+2]*=.3}}
+ x.putImageData(id,0,0);return c}catch(e){return im}}
+for(const s of SP){const im=new Image();im.onload=()=>{photoOK.add(s.id);const tx=new THREE.Texture(toonify(im));tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=4;tx.needsUpdate=true;PHOTO[s.id]={tx,a:im.height/im.width,im}};im.onerror=()=>{};im.src=`img/${s.id}.png`}
 for(const id of['kraken','serpent','megalodon']){const im=new Image();im.onload=()=>photoOK.add(id);im.onerror=()=>{};im.src=`img/${id}.jpg`}
-function makePhotoFish(s){const P=PHOTO[s.id],a=P.a,g=new THREE.Group(),mat=new THREE.MeshStandardMaterial({map:P.tx,emissiveMap:P.tx,emissive:0x555555,roughness:.38,metalness:.05,alphaTest:.45,side:THREE.DoubleSide});
- for(const sd of[1,-1]){const geo=new THREE.PlaneGeometry(1,a,40,Math.max(8,Math.round(40*a))),p=geo.attributes.position,uv=geo.attributes.uv;
-  for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),k=Math.max(0,1-(2*x)**2),m=Math.max(0,1-(2*y/a)**2);p.setZ(i,sd*.12*a*Math.pow(k,.6)*Math.pow(m,.5));uv.setX(i,1-uv.getX(i))}
-  geo.computeVertexNormals();g.add(new THREE.Mesh(geo,mat))}
- return g}
+/* v78: photo fish are puffed up from their own outline (round body, thin fins) and swim with a gentle tail wave */
+const FISHU={t:{value:0}};(function ft(){FISHU.t.value=performance.now()/1000;requestAnimationFrame(ft)})();
+const fishGeoCache={};
+function photoFishGeo(s){if(fishGeoCache[s.id])return fishGeoCache[s.id];const P=PHOTO[s.id],a=P.a,im=P.im;
+ const NX=110,NY=Math.max(12,Math.round(NX*a));let A=null;
+ try{const c=document.createElement('canvas');c.width=NX+1;c.height=NY+1;const x=c.getContext('2d');x.drawImage(im,0,0,NX+1,NY+1);const d=x.getImageData(0,0,NX+1,NY+1).data;A=new Float32Array((NX+1)*(NY+1));for(let i=0;i<A.length;i++)A[i]=d[i*4+3]/255}catch(e){A=null}
+ const W=NX+1,H=NY+1,D=new Float32Array(W*H);
+ if(A){const BIG=1e4;for(let i=0;i<D.length;i++)D[i]=A[i]>.45?BIG:0;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(!D[i])continue;let v=D[i];if(x>0)v=Math.min(v,D[i-1]+1);if(y>0)v=Math.min(v,D[i-W]+1);if(x>0&&y>0)v=Math.min(v,D[i-W-1]+1.414);if(x<W-1&&y>0)v=Math.min(v,D[i-W+1]+1.414);if(x===0||y===0||x===W-1)v=Math.min(v,1);D[i]=v}
+  for(let y=H-1;y>=0;y--)for(let x=W-1;x>=0;x--){const i=y*W+x;if(!D[i])continue;let v=D[i];if(x<W-1)v=Math.min(v,D[i+1]+1);if(y<H-1)v=Math.min(v,D[i+W]+1);if(x<W-1&&y<H-1)v=Math.min(v,D[i+W+1]+1.414);if(x>0&&y<H-1)v=Math.min(v,D[i+W-1]+1.414);if(y===H-1)v=Math.min(v,1);D[i]=v}
+  for(let k=0;k<2;k++){const E=D.slice();for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x;if(!E[i])continue;D[i]=(E[i]*4+E[i-1]+E[i+1]+E[i-W]+E[i+W])/8}}}
+ let dmax=1;for(const v of D)dmax=Math.max(dmax,v);
+ const Z=.2*a,out=[];  // body is about 40% as thick as it is tall, like a real fish
+ for(const sd of[1,-1]){const geo=new THREE.PlaneGeometry(1,a,NX,NY),p=geo.attributes.position,uv=geo.attributes.uv;
+  for(let i=0;i<p.count;i++){const ix=i%W,iy=Math.floor(i/W);let z;
+   if(A){const t=Math.pow(Math.min(1,D[iy*W+(W-1-ix)]/dmax),1.5);z=Math.sqrt(Math.max(0,1-(1-t)*(1-t)))}else{const x=p.getX(i),y=p.getY(i);z=Math.pow(Math.max(0,1-(2*x)**2),.6)*Math.pow(Math.max(0,1-(2*y/a)**2),.5)}
+   p.setZ(i,sd*Z*z);uv.setX(i,1-uv.getX(i))}
+  if(sd<0){const ix=geo.index.array;for(let i=0;i<ix.length;i+=3){const t=ix[i];ix[i]=ix[i+1];ix[i+1]=t}}
+  geo.computeVertexNormals();out.push(geo)}
+ return fishGeoCache[s.id]=out}
+function makePhotoFish(s){const P=PHOTO[s.id],g=new THREE.Group();
+ const mat=new THREE.MeshStandardMaterial({map:P.tx,emissiveMap:P.tx,emissive:0x3a3a3a,roughness:.55,metalness:0,alphaTest:.45,side:THREE.DoubleSide});
+ const amp={value:/crab|lobster|crayfish/.test(s.id)?.006:.035+Math.random()*.01},spd={value:5+Math.random()*2},ph={value:Math.random()*6.28};
+ mat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{uT:FISHU.t,uA:amp,uS:spd,uP:ph});
+  sh.vertexShader='uniform float uT,uA,uS,uP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n float tw=smoothstep(.15,-.5,position.x), hw=smoothstep(.25,.5,position.x);\n transformed.z+=sin(uT*uS+uP-position.x*5.)*uA*(tw*1.6+hw*.35);')};
+ mat.customProgramCacheKey=()=>'fishwave';
+ for(const geo of photoFishGeo(s)){const m=new THREE.Mesh(geo,mat);m.castShadow=true;g.add(m)}
+ g.userData.wave=amp;return g}
 function fishObj(s,len){let g;if(MODEL[s.id]){const m=MODEL[s.id].clone(true),bx=new THREE.Box3().setFromObject(m),sz=bx.getSize(new THREE.Vector3()),c=bx.getCenter(new THREE.Vector3());
   m.position.sub(c);const k=1/Math.max(sz.x,sz.y,sz.z);g=new THREE.Group();const inner=new THREE.Group();inner.scale.setScalar(k);inner.add(m);g.add(inner);
   if(s.a==='lava'){const tint=new THREE.Color(s.c),glow=new THREE.Color(s.d);m.traverse(o=>{if(o.isMesh){o.material=o.material.clone();if(o.material.color)o.material.color.lerp(tint,.65);if(o.material.emissive){o.material.emissive.copy(glow);o.material.emissiveIntensity=.6}}})}}else if(PHOTO[s.id])g=makePhotoFish(s);else g=makeFish(s);
@@ -4067,7 +4102,7 @@ const MILDW=new Set(['idiot','stupid','loser','hell','damn','crap','wtf','stfu',
 function isSwear(str){const ws=str.split(/\s+/).map(norm).filter(Boolean);if(ws.some(w=>isBad(w)&&!MILDW.has(w)&&!MILDW.has(w.replace(/(.)\1+/g,'$1'))))return true;const run=ws.filter(w=>w.length===1).join('');return run.length>=3&&isBad(run)&&!MILDW.has(run)}
 function swatRaid(){if(RAID.on||JAIL.t>0)return;if(!DRV.on){S.coins=Math.max(0,S.coins-50);renderUI();toast('🚁 The Coast Guard heard that!','Watch your language! -50 coins','#ff8a7a');try{sfx('siren')}catch(e){}return}
  try{if(SF.on)sfStop()}catch(e){}try{if(GYM.on){GYM.on=false;GYM.el.hidden=true}}catch(e){}
- const P={x:DRV.x,z:DRV.z};Object.assign(RAID,{on:true,phase:'chase',t:0,tp:0,P,objs:[],cars:[],helis:[],swat:[],fade:null,far:0,said:0,prevView:S.view});
+ const P={x:DRV.x,z:DRV.z};Object.assign(RAID,{on:true,phase:'chase',t:0,tp:0,P,objs:[],cars:[],helis:[],swat:[],fade:null,far:0,said:0,camA:null,prevView:S.view});
  toast('🚨 WATCH YOUR LANGUAGE!','The SWAT team is coming for you. Only a really fast getaway can save you…','#ff8a7a');try{sfx('siren')}catch(e){}
  const fx=Math.sin(DRV.vdir||DRV.yaw||0),fz=Math.cos(DRV.vdir||DRV.yaw||0);
  for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4,c=makePoliceCar();cityG.add(c.g);RAID.objs.push(c.g);const x=P.x+Math.cos(a)*75+fx*30,z=P.z+Math.sin(a)*75+fz*30;RAID.cars.push({c,x,z,a})}
@@ -4105,6 +4140,9 @@ function raidTick(dt){if(!RAID.on)return;const R=RAID,t=(R.t+=dt),fl=Math.sin(t*
  R.swat.forEach((s,i)=>{const c=s.c;c.root.visible=true;s.rope.visible=false;const tj=tp-i*.22;const ex=s.x,ez=s.z,px2=P.x+Math.cos(s.ang)*.35,pz2=P.z+Math.sin(s.ang)*.35,ty=P.y+.35+i*.42;
   if(tj<0){c.root.position.set(ex,surfY(ex,ez),ez);charPlay(c,'Sprint_Loop',.15)}else{const k=clamp(tj/.5,0,1);c.root.position.set(lerp(ex,px2,k),lerp(surfY(ex,ez),ty,k)+Math.sin(k*Math.PI)*1.6,lerp(ez,pz2,k));c.root.rotation.set(-Math.PI/2*k,s.ang+Math.PI/2+i*.7,0);charPlay(c,k<1?'Jump_Loop':'Idle_Loop',.1)}charTick(c,dt)});
  const w=DRV.wc;if(w){w.root.rotation.set(-Math.PI/2,DRV.wyaw||0,0);w.root.position.y=P.y+.25}
+ if(w){w.root.updateMatrixWorld(true);const hb=w.bones&&w.bones.Head;const H=hb?hb.getWorldPosition(new THREE.Vector3()):new THREE.Vector3(P.x,P.y+.3,P.z);
+  const mx=(H.x+P.x)/2,mz=(H.z+P.z)/2;if(R.camA==null)R.camA=Math.atan2(H.x-P.x,H.z-P.z)+Math.PI/2;const a=R.camA+tp*.18;  // v76: camera circles the pile so you can see yourself
+  camera.position.set(mx+Math.sin(a)*2.4,P.y+4.4,mz+Math.cos(a)*2.4);camera.lookAt(mx,P.y+.4,mz)}
  if(!R.said){R.said=1;xchip('xraid',null);say('😵 OOF! DOGPILE!',2.5);try{sfx('splash')}catch(e){}}
  if(tp>2.6&&!R.fade){R.fade=document.createElement('div');R.fade.style.cssText='position:fixed;inset:0;z-index:70;background:#000;opacity:0;transition:opacity .8s;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#fff;font:400 44px Lilita One,sans-serif;text-align:center';R.fade.innerHTML='😵 You got dog-piled by the SWAT team!<div style="font:800 20px Nunito,sans-serif;margin-top:10px;opacity:.85">No swearing in Sunset City…</div>';document.body.appendChild(R.fade);requestAnimationFrame(()=>R.fade.style.opacity=1)}
  if(tp>4.6){raidEnd();const f=R.fade;setTimeout(()=>{f.style.opacity=0;setTimeout(()=>f.remove(),900)},400);S.wanted=Math.max(S.wanted||0,3);try{busted()}catch(e){reportErr('raid',e)}}}
