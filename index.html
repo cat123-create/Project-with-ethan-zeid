@@ -4338,7 +4338,8 @@ if('serial' in navigator){
  b.addEventListener('click',async e=>{e.stopPropagation();try{const port=await navigator.serial.requestPort();await feelOpen(port)}catch(err){}});
  document.body.appendChild(b);FEEL.btn=b;feelBtn();
  navigator.serial.getPorts().then(ps=>{for(const p of ps)feelOpen(p,true)}).catch(()=>{});
- navigator.serial.addEventListener('disconnect',ev=>{const d=FEEL.devs.find(x=>x.port===ev.target);if(d){feelDrop(d);toast(`${d.kind==='wheel'?'Wheel':'Rod'} unplugged`,'Plug it back in and click the Connect button','#ffd166')}});
+ navigator.serial.addEventListener('connect',ev=>{setTimeout(()=>feelOpen(ev.target,true).catch?.(()=>{}),1500)});  // v81: plug the rod back in and it reconnects by itself
+ navigator.serial.addEventListener('disconnect',ev=>{const d=FEEL.devs.find(x=>x.port===ev.target);if(d){feelDrop(d);toast(`${d.kind==='wheel'?'Wheel':'Rod'} unplugged`,'Plug it back in and it reconnects by itself','#ffd166')}});
  setInterval(()=>{try{feelTick()}catch(e){}},50)}
 window.__FEEL=FEEL;
 
